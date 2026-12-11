@@ -19,6 +19,11 @@ import { toStandardJsonSchema } from '@valibot/to-json-schema';
 import { parseModelId } from '../ai/ai.models';
 import { modelAdapterFactories } from '../ai/adapters/ai-adapters.registry';
 import { resolveTextAdapter } from '../ai/adapters/ai-adapters.usecases';
+import {
+  AiProviderRequestError,
+  requestOpenAiCompatibleJson,
+  toAiProviderRequestError,
+} from './ai-processing.provider-client';
 import { OPENAI_COMPATIBLE_ADAPTERS } from '../ai/adapters/openai-compatible/openai-compatible.providers';
 import { enrichAndFormatDocumentForApi, updateDocument } from '../documents/documents.usecases';
 import { createDocumentNotFoundError } from '../documents/documents.errors';
@@ -37,6 +42,7 @@ import {
   createUserNotOrganizationOwnerOrAdminError,
 } from './ai-processing.errors';
 import {
+  AI_PROCESSING_RESPONSE_JSON_SCHEMA,
   aiProcessingResponseSchema,
   appendSummaryToNotes,
   buildAiProcessingSystemPrompt,
@@ -304,43 +310,6 @@ export async function resolveAiProcessingModelChoice({
 // ---------------------------------------------------------------------------
 // Suggestions
 
-export function buildModelOptions({
-  modelId,
-  reasoningEffort,
-  maxOutputTokens,
-}: {
-  modelId: string;
-  reasoningEffort: string | null;
-  maxOutputTokens: number;
-}) {
-  const { adapterId } = parseModelId(modelId);
-  const isOpenAiCompatible = adapterId in OPENAI_COMPATIBLE_ADAPTERS;
-
-  return {
-    temperature: 0,
-    max_tokens: maxOutputTokens,
-    ...(isOpenAiCompatible && reasoningEffort ? { reasoning_effort: reasoningEffort } : {}),
-  };
-}
-
-export class AiProviderRequestError extends Error {
-  status: number | null;
-  isConnectionError: boolean;
-
-  constructor({
-    status,
-    isConnectionError,
-  }: {
-    status: number | null;
-    isConnectionError: boolean;
-  }) {
-    super(status ? `AI provider error (HTTP ${status})` : 'AI provider request failed');
-    this.name = 'AiProviderRequestError';
-    this.status = status;
-    this.isConnectionError = isConnectionError;
-  }
-}
-
 export type GenerateAiProcessingResponse = (args: {
   modelId: string;
   reasoningEffort: string | null;
@@ -349,85 +318,148 @@ export type GenerateAiProcessingResponse = (args: {
   signal: AbortSignal;
 }) => Promise<{ response: unknown; inputTokens: number | null; outputTokens: number | null }>;
 
+export function buildOpenAiCompatibleRequestBody({
+  modelName,
+  reasoningEffort,
+  systemPrompt,
+  userPrompt,
+  maxOutputTokens,
+}: {
+  modelName: string;
+  reasoningEffort: string | null;
+  systemPrompt: string;
+  userPrompt: string;
+  maxOutputTokens: number;
+}) {
+  return {
+    model: modelName,
+    messages: [
+      { role: 'system', content: systemPrompt },
+      { role: 'user', content: userPrompt },
+    ],
+    response_format: {
+      type: 'json_schema',
+      json_schema: {
+        name: 'document_suggestion',
+        schema: AI_PROCESSING_RESPONSE_JSON_SCHEMA,
+        strict: true,
+      },
+    },
+    temperature: 0,
+    max_tokens: maxOutputTokens,
+    ...(reasoningEffort ? { reasoning_effort: reasoningEffort } : {}),
+  };
+}
+
 export function createGenerateAiProcessingResponse({
   config,
+  fetch = globalThis.fetch,
 }: {
   config: Config;
+  fetch?: typeof globalThis.fetch;
 }): GenerateAiProcessingResponse {
   return async ({ modelId, reasoningEffort, systemPrompt, userPrompt, signal }) => {
-    if (!(parseModelId(modelId).adapterId in modelAdapterFactories)) {
+    const { adapterId, modelName } = parseModelId(modelId);
+
+    if (!(adapterId in modelAdapterFactories)) {
       throw createAiProcessingModelNotAvailableError();
     }
 
-    const adapter = resolveTextAdapter({ modelId, config });
-    const abortController = new AbortController();
-    const abort = () => abortController.abort(signal.reason);
-
-    if (signal.aborted) {
-      abort();
-    }
-
-    signal.addEventListener('abort', abort, { once: true });
-
-    let inputTokens: number | null = null;
-    let outputTokens: number | null = null;
-
-    let providerError: { status: number | null; isConnectionError: boolean } | null = null;
-
-    const middleware: ChatMiddleware = {
-      name: 'ai-processing',
-      onUsage: (_ctx, usage) => {
-        inputTokens = usage.promptTokens;
-        outputTokens = usage.completionTokens;
-      },
-      // TanStack turns provider errors into a generic error, the status is only in this event.
-      // Its message may quote the provider answer, so only the status is kept.
-      onChunk: (_ctx, chunk) => {
-        if (chunk.type === EventType.RUN_ERROR) {
-          const rawMessage = (chunk as { message?: unknown }).message;
-          const message = typeof rawMessage === 'string' ? rawMessage : '';
-          const status = /^(\d{3})\b/.exec(message)?.[1];
-
-          providerError = {
-            status: status ? Number(status) : null,
-            isConnectionError: /connection|fetch failed|ECONN|ENOTFOUND|socket/i.test(message),
-          };
-        }
-      },
-    };
-
-    try {
-      const response: unknown = await tanstackChat({
-        adapter,
-        messages: [{ role: 'user', content: userPrompt }],
-        systemPrompts: [systemPrompt],
-        outputSchema: toStandardJsonSchema(aiProcessingResponseSchema),
-        stream: false,
-        abortController,
-        modelOptions: buildModelOptions({
-          modelId,
+    if (adapterId in OPENAI_COMPATIBLE_ADAPTERS) {
+      const { baseUrl, apiKey } =
+        config.ai.adapters[adapterId as keyof typeof OPENAI_COMPATIBLE_ADAPTERS];
+      const { response, inputTokens, outputTokens } = await requestOpenAiCompatibleJson({
+        baseUrl,
+        apiKey,
+        body: buildOpenAiCompatibleRequestBody({
+          modelName,
           reasoningEffort,
+          systemPrompt,
+          userPrompt,
           maxOutputTokens: config.aiProcessing.maxOutputTokens,
         }),
-        middleware: [middleware],
-      } as Parameters<typeof tanstackChat>[0]);
+        signal,
+        maxRetries: config.aiProcessing.maxRetries,
+        fetch,
+      });
 
       return { response, inputTokens, outputTokens };
-    } catch (error) {
-      const runError = providerError as {
-        status: number | null;
-        isConnectionError: boolean;
-      } | null;
-
-      if (runError) {
-        throw new AiProviderRequestError(runError);
-      }
-
-      throw error;
-    } finally {
-      signal.removeEventListener('abort', abort);
     }
+
+    return generateWithTanstack({ modelId, systemPrompt, userPrompt, signal, config });
   };
+}
+
+// Other adapters (Anthropic) go through Papra's TanStack AI adapters
+async function generateWithTanstack({
+  modelId,
+  systemPrompt,
+  userPrompt,
+  signal,
+  config,
+}: {
+  modelId: string;
+  systemPrompt: string;
+  userPrompt: string;
+  signal: AbortSignal;
+  config: Config;
+}) {
+  const adapter = resolveTextAdapter({ modelId, config });
+  const abortController = new AbortController();
+  const abort = () => abortController.abort(signal.reason);
+
+  if (signal.aborted) {
+    abort();
+  }
+
+  signal.addEventListener('abort', abort, { once: true });
+
+  let inputTokens: number | null = null;
+  let outputTokens: number | null = null;
+  const runError: { message: string | null; code: string | null } = { message: null, code: null };
+
+  const middleware: ChatMiddleware = {
+    name: 'ai-processing',
+    onUsage: (_ctx, usage) => {
+      inputTokens = usage.promptTokens;
+      outputTokens = usage.completionTokens;
+    },
+    onChunk: (_ctx, chunk) => {
+      if (chunk.type === EventType.RUN_ERROR) {
+        const { message, code } = chunk as { message?: unknown; code?: unknown };
+
+        runError.message = typeof message === 'string' ? message : null;
+        runError.code = typeof code === 'string' ? code : null;
+      }
+    },
+  };
+
+  try {
+    const response: unknown = await tanstackChat({
+      adapter,
+      messages: [{ role: 'user', content: userPrompt }],
+      systemPrompts: [systemPrompt],
+      outputSchema: toStandardJsonSchema(aiProcessingResponseSchema),
+      stream: false,
+      abortController,
+      modelOptions: { temperature: 0, max_tokens: config.aiProcessing.maxOutputTokens },
+      middleware: [middleware],
+    } as Parameters<typeof tanstackChat>[0]);
+
+    return { response, inputTokens, outputTokens };
+  } catch (error) {
+    if (signal.aborted) {
+      throw error;
+    }
+
+    throw toAiProviderRequestError({
+      error,
+      runErrorMessage: runError.message,
+      runErrorCode: runError.code,
+    });
+  } finally {
+    signal.removeEventListener('abort', abort);
+  }
 }
 
 export async function generateAiProcessingSuggestion({
@@ -477,7 +509,45 @@ export async function generateAiProcessingSuggestion({
   return { suggestion, inputTokens, outputTokens };
 }
 
-// Only status codes and error kinds, never provider messages: they may quote the document
+function describeAiProviderRequestError({ error }: { error: AiProviderRequestError }) {
+  const { kind, status } = error;
+
+  if (kind === 'max_tokens') {
+    return 'The answer was cut off at the output token limit: raise AI_PROCESSING_MAX_OUTPUT_TOKENS or choose less reasoning effort';
+  }
+
+  if (kind === 'unreadable') {
+    return 'The answer of the AI provider could not be read';
+  }
+
+  if (kind === 'connection') {
+    return 'The AI provider could not be reached';
+  }
+
+  if (kind !== 'http' || !status) {
+    return 'The AI request failed';
+  }
+
+  if (status === 401 || status === 403) {
+    return `The AI provider refused the API key (HTTP ${status})`;
+  }
+
+  if (status === 404) {
+    return 'The AI provider does not know the model or the address (HTTP 404)';
+  }
+
+  if (status === 429) {
+    return 'The AI provider received too many requests (HTTP 429)';
+  }
+
+  if (status >= 500) {
+    return `The AI provider had an internal error (HTTP ${status})`;
+  }
+
+  return `The AI provider returned an error (HTTP ${status})`;
+}
+
+// Only error kinds and status codes, never provider messages: they may quote the document
 export function describeAiProcessingError({
   error,
   isTimeout,
@@ -492,13 +562,7 @@ export function describeAiProcessingError({
   }
 
   if (error instanceof AiProviderRequestError) {
-    if (error.status) {
-      return `The AI provider returned an error (HTTP ${error.status})`;
-    }
-
-    return error.isConnectionError
-      ? 'The AI provider could not be reached'
-      : 'The AI request failed';
+    return describeAiProviderRequestError({ error });
   }
 
   const code = (error as { code?: unknown })?.code;

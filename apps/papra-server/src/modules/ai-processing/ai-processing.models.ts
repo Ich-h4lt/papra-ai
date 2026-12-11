@@ -197,6 +197,42 @@ export const aiProcessingResponseSchema = v.object({
 
 export type AiProcessingResponse = v.InferOutput<typeof aiProcessingResponseSchema>;
 
+// The same shape as JSON schema for strict structured output of OpenAI-compatible providers
+export const AI_PROCESSING_RESPONSE_JSON_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: [
+    'date',
+    'dateIsMonthOnly',
+    'sender',
+    'type',
+    'subject',
+    'summary',
+    'who',
+    'tags',
+    'newTags',
+  ],
+  properties: {
+    date: { type: ['string', 'null'], description: 'YYYY-MM-DD' },
+    dateIsMonthOnly: { type: 'boolean' },
+    sender: { type: 'string' },
+    type: { type: 'string' },
+    subject: { type: 'string' },
+    summary: { type: 'string' },
+    who: { type: ['string', 'null'] },
+    tags: { type: 'array', items: { type: 'string' } },
+    newTags: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['name', 'description'],
+        properties: { name: { type: 'string' }, description: { type: 'string' } },
+      },
+    },
+  },
+} as const;
+
 export function cleanText({ value, maxLength }: { value: unknown; maxLength: number }) {
   if (typeof value !== 'string') {
     return '';

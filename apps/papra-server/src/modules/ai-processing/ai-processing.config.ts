@@ -3,7 +3,10 @@ import type { AppConfigDefinition } from '../config/config.types';
 import { AI_DEFAULT_MODEL_ENV_KEY } from '../ai/ai.constants';
 import { aiModelIdSchema } from '../ai/ai.schemas';
 import { booleanishSchema } from '../config/config.schemas';
-import { coercedStrictlyPositiveIntegerSchema } from '../shared/schemas/number.schemas';
+import {
+  coercedPositiveIntegerSchema,
+  coercedStrictlyPositiveIntegerSchema,
+} from '../shared/schemas/number.schemas';
 
 const reasoningEffortSchema = v.pipe(v.string(), v.trim(), v.regex(/^[a-z]{1,16}$/));
 
@@ -57,6 +60,12 @@ export const aiProcessingConfig = {
     schema: coercedStrictlyPositiveIntegerSchema,
     env: 'AI_PROCESSING_MAX_OUTPUT_TOKENS',
     default: 8_000,
+  },
+  maxRetries: {
+    doc: "How often a request to an OpenAI-compatible provider is retried after a rate limit (HTTP 429), a server error (HTTP 5xx) or a connection error. The provider's retry-after header is respected, at most 30 seconds.",
+    schema: coercedPositiveIntegerSchema,
+    env: 'AI_PROCESSING_MAX_RETRIES',
+    default: 2,
   },
   reasoningEffortLevels: {
     doc: 'Reasoning effort levels users can choose from, comma separated (e.g. "low,medium,high"). Sent as `reasoning_effort` to OpenAI-compatible providers. Empty: no reasoning effort is sent.',

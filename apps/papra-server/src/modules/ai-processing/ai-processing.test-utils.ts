@@ -10,9 +10,13 @@ export type FakeAiProviderRequest = {
 };
 
 export type FakeAiProviderReply =
-  | { kind: 'json'; content: unknown; usage?: { prompt_tokens: number; completion_tokens: number } }
-  | { kind: 'raw-content'; content: string }
-  | { kind: 'error'; status: number; body?: unknown }
+  | {
+      kind: 'json';
+      content: unknown;
+      usage?: { prompt_tokens: number; completion_tokens: number };
+    }
+  | { kind: 'raw-content'; content: string; finishReason?: string }
+  | { kind: 'error'; status: number; body?: unknown; headers?: Record<string, string> }
   | { kind: 'hang' };
 
 // A local OpenAI-compatible provider for tests: answers /models and /chat/completions with
@@ -70,7 +74,7 @@ export async function startFakeAiProvider({
     }
 
     if (answer.kind === 'error') {
-      res.writeHead(answer.status, { 'content-type': 'application/json' });
+      res.writeHead(answer.status, { 'content-type': 'application/json', ...answer.headers });
       res.end(JSON.stringify(answer.body ?? { error: { message: 'fake error', type: 'fake' } }));
 
       return;
@@ -118,7 +122,13 @@ export async function startFakeAiProvider({
       JSON.stringify({
         ...base,
         object: 'chat.completion',
-        choices: [{ index: 0, message: { role: 'assistant', content }, finish_reason: 'stop' }],
+        choices: [
+          {
+            index: 0,
+            message: { role: 'assistant', content },
+            finish_reason: answer.kind === 'raw-content' ? (answer.finishReason ?? 'stop') : 'stop',
+          },
+        ],
         usage: fullUsage,
       }),
     );
@@ -152,6 +162,7 @@ export function buildAiProcessingTestConfig({ baseUrl }: { baseUrl: string }) {
       defaultReasoningEffort: 'low',
       pollIntervalMs: 20,
       timeoutSeconds: 5,
+      maxRetries: 0,
     },
   };
 }
