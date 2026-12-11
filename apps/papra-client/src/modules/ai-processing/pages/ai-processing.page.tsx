@@ -390,7 +390,7 @@ export const AiProcessingPage: Component = () => {
     Math.max(1, Math.ceil((documentsQuery.data?.documentsCount ?? 0) / getPageSize()));
 
   return (
-    <div class="p-6 mt-4 pb-32 max-w-5xl mx-auto w-full">
+    <div class="p-4 sm:p-6 mt-4 pb-32 max-w-5xl mx-auto w-full">
       <h1 class="text-2xl font-bold">{t('ai-processing.title')}</h1>
       <p class="text-muted-foreground mt-1">{t('ai-processing.description')}</p>
 
@@ -514,53 +514,57 @@ export const AiProcessingPage: Component = () => {
                   <For each={getDocuments()}>
                     {(document) => (
                       <Card data-document-id={document.id}>
-                        <CardContent class="pt-4 pb-4 flex flex-col gap-3">
-                          <div class="flex flex-wrap items-center gap-2">
+                        <CardContent class="pt-4 pb-4 px-4 sm:px-6 flex flex-col gap-3">
+                          <div class="flex items-start gap-2 sm:items-center">
                             <input
                               type="checkbox"
-                              class="size-4"
+                              class="size-4 shrink-0 mt-1 sm:mt-0"
                               aria-label={t('ai-processing.batch.select-document')}
                               checked={getSelectedIds().includes(document.id)}
                               onChange={(event) =>
                                 toggleSelected(document.id, event.currentTarget.checked)
                               }
                             />
-                            <A
-                              href={`/organizations/${params.organizationId}/documents/${document.id}`}
-                              class="font-medium hover:underline break-all min-w-0 flex-1"
-                            >
-                              {document.name}
-                            </A>
-                            <span class="text-xs text-muted-foreground">
-                              {document.documentDate
-                                ? formatDate(document.documentDate)
-                                : formatDate(document.createdAt)}
-                            </span>
-                            <AiProcessingStatusBadge status={document.aiProcessing?.status} />
-                            <Show
-                              when={isPendingStatus(document.aiProcessing?.status)}
-                              fallback={
-                                <Button
-                                  size="sm"
-                                  variant="ghost"
-                                  onClick={async () => requestSuggestions([document.id])}
-                                  disabled={getIsRequesting()}
-                                >
-                                  <div class="i-tabler-sparkles size-4 mr-1" />
-                                  {document.aiProcessing?.suggestion
-                                    ? t('ai-processing.batch.request-again')
-                                    : t('ai-processing.batch.request-one')}
-                                </Button>
-                              }
-                            >
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                onClick={async () => cancelSuggestions([document.id])}
+                            <div class="flex flex-col gap-1 min-w-0 flex-1 sm:flex-row sm:items-center sm:gap-2">
+                              <A
+                                href={`/organizations/${params.organizationId}/documents/${document.id}`}
+                                class="font-medium hover:underline break-words [overflow-wrap:anywhere] min-w-0 flex-1"
                               >
-                                {t('ai-processing.batch.cancel-one')}
-                              </Button>
-                            </Show>
+                                {document.name}
+                              </A>
+                              <div class="flex flex-wrap items-center gap-2 sm:shrink-0">
+                                <span class="text-xs text-muted-foreground whitespace-nowrap">
+                                  {document.documentDate
+                                    ? formatDate(document.documentDate)
+                                    : formatDate(document.createdAt)}
+                                </span>
+                                <AiProcessingStatusBadge status={document.aiProcessing?.status} />
+                                <Show
+                                  when={isPendingStatus(document.aiProcessing?.status)}
+                                  fallback={
+                                    <Button
+                                      size="sm"
+                                      variant="ghost"
+                                      onClick={async () => requestSuggestions([document.id])}
+                                      disabled={getIsRequesting()}
+                                    >
+                                      <div class="i-tabler-sparkles size-4 mr-1" />
+                                      {document.aiProcessing?.suggestion
+                                        ? t('ai-processing.batch.request-again')
+                                        : t('ai-processing.batch.request-one')}
+                                    </Button>
+                                  }
+                                >
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    onClick={async () => cancelSuggestions([document.id])}
+                                  >
+                                    {t('ai-processing.batch.cancel-one')}
+                                  </Button>
+                                </Show>
+                              </div>
+                            </div>
                           </div>
 
                           <Show
@@ -610,7 +614,7 @@ export const AiProcessingPage: Component = () => {
                 </div>
               </Show>
 
-              <div class="flex items-center justify-between gap-2">
+              <div class="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <span class="text-sm text-muted-foreground">
                   {t('ai-processing.batch.total', {
                     count: documentsQuery.data?.documentsCount ?? 0,
@@ -626,7 +630,7 @@ export const AiProcessingPage: Component = () => {
                   >
                     <div class="i-tabler-chevron-left size-4" />
                   </Button>
-                  <span class="text-sm">
+                  <span class="text-sm whitespace-nowrap">
                     {t('ai-processing.batch.page', {
                       page: getPageIndex() + 1,
                       pages: getPageCount(),
