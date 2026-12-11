@@ -56,6 +56,7 @@ import { WebhooksPage } from './modules/webhooks/pages/webhooks.page';
 import { OrganizationsAutoTaggingSettingsPage } from './modules/organizations/pages/organizations-auto-tagging-settings.page';
 import { AiProcessingPage } from './modules/ai-processing/pages/ai-processing.page';
 import { AiProcessingSettingsPage } from './modules/ai-processing/pages/ai-processing-settings.page';
+import { DuplicatesPage } from './modules/duplicate-detection/pages/duplicates.page';
 
 export const routes: RouteDefinition[] = [
   {
@@ -175,6 +176,10 @@ export const routes: RouteDefinition[] = [
                   {
                     path: '/ai-processing',
                     component: AiProcessingPage,
+                  },
+                  {
+                    path: '/duplicates',
+                    component: DuplicatesPage,
                   },
                   {
                     path: '/share-links',

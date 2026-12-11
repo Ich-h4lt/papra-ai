@@ -6,6 +6,7 @@ import { A, useNavigate, useParams } from '@solidjs/router';
 import { useQuery } from '@tanstack/solid-query';
 import { createEffect, on, Show } from 'solid-js';
 import { useConfig } from '@/modules/config/config.provider';
+import { DuplicatesCountBadge } from '@/modules/duplicate-detection/components/duplicates-count-badge.component';
 import { fetchDocumentViews } from '@/modules/document-views/document-views.services';
 import {
   DocumentUploadProvider,
@@ -146,6 +147,16 @@ const OrganizationLayoutSideNav: Component = () => {
                 label: t('layout.menu.ai-processing'),
                 icon: 'i-tabler-sparkles',
                 href: `/organizations/${params.organizationId}/ai-processing`,
+              },
+            ]
+          : []),
+        ...(config.duplicateDetection.isEnabled
+          ? [
+              {
+                label: t('layout.menu.duplicates'),
+                icon: 'i-tabler-copy',
+                href: `/organizations/${params.organizationId}/duplicates`,
+                badge: <DuplicatesCountBadge organizationId={params.organizationId} />,
               },
             ]
           : []),

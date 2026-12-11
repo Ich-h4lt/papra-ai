@@ -1621,4 +1621,36 @@ export const translations: Partial<TranslationsDictionary> = {
   'api-errors.ai_processing.several_type_tags': 'Ein Dokument kann nur eine Art haben',
   'api-errors.ai_processing.nothing_to_dismiss': 'Es gibt keinen Vorschlag zum Verwerfen',
   'api-errors.organizations.not_owner_or_admin': 'Das können nur Eigentümer und Admins',
+
+  // Duplicate detection (papra-ai)
+  'layout.menu.duplicates': 'Duplikate',
+  'duplicates.title': 'Duplikate',
+  'duplicates.description':
+    'Dokumente, deren Inhalt fast gleich wie bei einem anderen Dokument ist, zum Beispiel ein zweimal eingescannter Brief. Exakt gleiche Dateien werden schon beim Hochladen abgelehnt.',
+  'duplicates.unavailable': 'Die Duplikaterkennung ist auf dieser Instanz nicht eingeschaltet.',
+  'duplicates.loading': 'Mögliche Duplikate werden geladen...',
+  'duplicates.empty': 'Keine möglichen Duplikate gefunden.',
+  'duplicates.refresh': 'Aktualisieren',
+  'duplicates.total': '{{ count }} {{ count, =1:mögliches Duplikat, mögliche Duplikate }}',
+  'duplicates.page': 'Seite {{ page }} von {{ pages }}',
+  'duplicates.previous-page': 'Vorherige Seite',
+  'duplicates.next-page': 'Nächste Seite',
+  'duplicates.check-all.button': 'Bestehende Dokumente prüfen',
+  'duplicates.check-all.started':
+    'Alle Dokumente werden im Hintergrund geprüft. Die Ergebnisse erscheinen hier, aktualisiere gleich.',
+  'duplicates.actions.dismiss': 'Kein Duplikat',
+  'duplicates.actions.dismissed': 'Als kein Duplikat markiert',
+  'duplicates.actions.trash': 'In den Papierkorb',
+  'duplicates.document.newer': 'Später hinzugefügt',
+  'duplicates.document.older': 'Zuerst hinzugefügt',
+  'duplicates.document.added': 'Hinzugefügt am {{ date }}',
+  'duplicates.scores.text': 'Text zu {{ score }} % ähnlich',
+  'duplicates.scores.numbers': 'Zahlen zu {{ score }} % gleich',
+  'duplicates.menu-badge': '{{ count }} {{ count, =1:mögliches Duplikat, mögliche Duplikate }}',
+  'duplicates.document-notice.title': 'Mögliches Duplikat',
+  'duplicates.document-notice.description': 'Dieses Dokument scheint dasselbe zu sein wie:',
+  'duplicates.document-notice.open-page': 'Alle möglichen Duplikate anzeigen',
+  'api-errors.duplicate_detection.disabled':
+    'Die Duplikaterkennung ist auf dieser Instanz nicht eingeschaltet',
+  'api-errors.duplicate_detection.finding_not_found': 'Dieses Duplikat wurde nicht gefunden',
 };
