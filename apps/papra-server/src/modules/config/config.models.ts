@@ -49,6 +49,9 @@ export function getPublicConfig({
     autoTagging: {
       isEnabled: config.autoTagging.isEnabled && config.ai.isEnabled,
     },
+    aiProcessing: {
+      isEnabled: config.aiProcessing.isEnabled && config.ai.isEnabled,
+    },
   };
 
   return {

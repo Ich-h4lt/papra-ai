@@ -54,6 +54,8 @@ import { CreateWebhookPage } from './modules/webhooks/pages/create-webhook.page'
 import { EditWebhookPage } from './modules/webhooks/pages/edit-webhook.page';
 import { WebhooksPage } from './modules/webhooks/pages/webhooks.page';
 import { OrganizationsAutoTaggingSettingsPage } from './modules/organizations/pages/organizations-auto-tagging-settings.page';
+import { AiProcessingPage } from './modules/ai-processing/pages/ai-processing.page';
+import { AiProcessingSettingsPage } from './modules/ai-processing/pages/ai-processing-settings.page';
 
 export const routes: RouteDefinition[] = [
   {
@@ -171,6 +173,10 @@ export const routes: RouteDefinition[] = [
                     component: TaggingRulesPage,
                   },
                   {
+                    path: '/ai-processing',
+                    component: AiProcessingPage,
+                  },
+                  {
                     path: '/share-links',
                     component: OrganizationShareLinksPage,
                   },
@@ -213,6 +219,10 @@ export const routes: RouteDefinition[] = [
               {
                 path: '/auto-tagging',
                 component: OrganizationsAutoTaggingSettingsPage,
+              },
+              {
+                path: '/ai-processing',
+                component: AiProcessingSettingsPage,
               },
               {
                 path: '/usage',

@@ -86,6 +86,7 @@ const OrganizationLayoutSideNav: Component = () => {
   const navigate = useNavigate();
   const params = useParams();
   const { t } = useI18n();
+  const { config } = useConfig();
 
   const documentViewsQuery = useQuery(() => ({
     queryKey: ['organizations', params.organizationId, 'document-views'],
@@ -139,6 +140,15 @@ const OrganizationLayoutSideNav: Component = () => {
           icon: 'i-tabler-list-check',
           href: `/organizations/${params.organizationId}/tagging-rules`,
         },
+        ...(config.aiProcessing.isEnabled
+          ? [
+              {
+                label: t('layout.menu.ai-processing'),
+                icon: 'i-tabler-sparkles',
+                href: `/organizations/${params.organizationId}/ai-processing`,
+              },
+            ]
+          : []),
         {
           label: t('layout.menu.share-links'),
           icon: 'i-tabler-share',
