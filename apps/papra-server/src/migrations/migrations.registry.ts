@@ -28,6 +28,7 @@ import { addOrganizationSettingsTableMigration } from './list/0025-add-organizat
 import { addIndexesMigration } from './list/0026-add-indexes.migration';
 import { aiCreditsMigration } from './list/0027-ai-credits.migration';
 import { aiProcessingMigration } from './list/0029-ai-processing.migration';
+import { duplicateDetectionMigration } from './list/0030-duplicate-detection.migration';
 import { pendingOrganizationInvitationsUniqueMigration } from './list/0028-pending-organization-invitations-unique.migration';
 
 export const migrations: Migration[] = [
@@ -60,4 +61,5 @@ export const migrations: Migration[] = [
   aiCreditsMigration,
   pendingOrganizationInvitationsUniqueMigration,
   aiProcessingMigration,
+  duplicateDetectionMigration,
 ];

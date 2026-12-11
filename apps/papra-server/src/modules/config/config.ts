@@ -45,6 +45,7 @@ import { planEntitlementsConfig } from '../plan-entitlements/plan-entitlements.c
 import { aiConfig } from '../ai/ai.config';
 import { autoTaggingConfig } from '../auto-tagging/auto-tagging.config';
 import { aiProcessingConfig } from '../ai-processing/ai-processing.config';
+import { duplicateDetectionConfig } from '../duplicate-detection/duplicate-detection.config';
 import { documentContentExtractionConfig } from '../documents/content-extraction/content-extraction.config';
 import { ensureIntakeEmailWebhookSecretisSetWhenIntakeEmailsAreEnabled } from '../intake-emails/intake-emails.config.models';
 
@@ -197,6 +198,7 @@ export const configDefinition = {
   ai: aiConfig,
   autoTagging: autoTaggingConfig,
   aiProcessing: aiProcessingConfig,
+  duplicateDetection: duplicateDetectionConfig,
 } as const satisfies AppConfigDefinition;
 
 const logger = createLogger({ namespace: 'config' });

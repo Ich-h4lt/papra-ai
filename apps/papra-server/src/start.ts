@@ -31,6 +31,7 @@ import { createPlansRepository } from './modules/plans/plans.repository';
 import { createPlanEntitlementsRepository } from './modules/plan-entitlements/plan-entitlements.repository';
 import { createSubscriptionsRepository } from './modules/subscriptions/subscriptions.repository';
 import { startAiProcessingRunner } from './modules/ai-processing/ai-processing.runner';
+import { registerCheckDuplicatesOnDocumentContentChangedHandlers } from './modules/duplicate-detection/events/check-duplicates.document-updated';
 
 async function startWebMode({ logger, ...dependencies }: { logger: Logger } & GlobalDependencies) {
   const server = createServer(dependencies);
@@ -104,6 +105,7 @@ async function buildServices({ config }: { config: Config }): Promise<GlobalDepe
     webhookTriggerServices,
     documentsStorageService,
   });
+  registerCheckDuplicatesOnDocumentContentChangedHandlers({ eventServices, taskServices, config });
 
   return {
     config,

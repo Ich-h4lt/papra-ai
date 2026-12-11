@@ -43,6 +43,9 @@ export const publicConfigSchema = v.object({
   aiProcessing: v.object({
     isEnabled: v.boolean(),
   }),
+  duplicateDetection: v.object({
+    isEnabled: v.boolean(),
+  }),
 });
 
 export type PublicConfig = v.InferOutput<typeof publicConfigSchema>;

@@ -17,6 +17,7 @@ import { registerWebhooksRoutes } from '../webhooks/webhooks.routes';
 import { registerAuthRoutes } from './auth/auth.routes';
 import { registerOrganizationSettingsRoutes } from '../organizations/organization-settings/organization-settings.routes';
 import { registerAiProcessingRoutes } from '../ai-processing/ai-processing.routes';
+import { registerDuplicateDetectionRoutes } from '../duplicate-detection/duplicate-detection.routes';
 
 export function registerRoutes(context: RouteDefinitionContext) {
   registerAuthRoutes(context);
@@ -37,4 +38,5 @@ export function registerRoutes(context: RouteDefinitionContext) {
   registerPlanEntitlementsRoutes(context);
   registerAdminRoutes(context);
   registerAiProcessingRoutes(context);
+  registerDuplicateDetectionRoutes(context);
 }
