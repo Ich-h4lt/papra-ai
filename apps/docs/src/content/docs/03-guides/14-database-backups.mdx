@@ -1,0 +1,89 @@
+---
+title: Database backups
+description: Let Papra create scheduled, verified backups of its SQLite database and learn how to restore one.
+slug: guides/database-backups
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+Papra can create scheduled backups of its SQLite database. Each backup is a consistent copy of the database, verified with an integrity check before it is kept. Older backups are deleted so that only a configured number of them remains.
+
+:::caution[What is not included]
+The database backup only contains the database: users, organizations, document metadata, tags, extracted content, etc. It does **not** contain the document files themselves (the document storage) nor your configuration and secrets (e.g. `AUTH_SECRET` or the [document encryption](/guides/document-encryption) key). Back them up separately, ideally together with the database backups, to another disk or location.
+:::
+
+## Enabling backups
+
+Database backups are disabled by default. Enable them with the `DATABASE_BACKUP_ENABLED` environment variable or in your [configuration file](/self-hosting/configuration):
+
+<Tabs>
+  <TabItem label="Environment variables">
+    ```bash
+    DATABASE_BACKUP_ENABLED=true
+    # Optional, these are the default values
+    DATABASE_BACKUP_CRON="0 4 * * *"
+    DATABASE_BACKUP_RETENTION_COUNT=14
+    ```
+  </TabItem>
+  <TabItem label="papra.config.yaml">
+    ```yaml
+    databaseBackup:
+      isEnabled: true
+      # Optional, these are the default values
+      cron: '0 4 * * *'
+      retentionCount: 14
+    ```
+  </TabItem>
+</Tabs>
+
+| Option | Environment variable | Default | Description |
+| --- | --- | --- | --- |
+| `databaseBackup.isEnabled` | `DATABASE_BACKUP_ENABLED` | `false` | Whether to create scheduled database backups. |
+| `databaseBackup.cron` | `DATABASE_BACKUP_CRON` | `0 4 * * *` | When to create a backup, as a cron expression in the server time zone (`TZ`). The default is every day at 4:00. |
+| `databaseBackup.directory` | `DATABASE_BACKUP_DIRECTORY` | `backups` next to the database file | Where to store the backups. With docker, the default is `/app/app-data/db/backups`, inside the data volume. |
+| `databaseBackup.retentionCount` | `DATABASE_BACKUP_RETENTION_COUNT` | `14` | How many backups to keep, at least 1. Older backups are deleted after each successful backup. |
+
+When Papra starts and no backup was created since the last scheduled time (for example because the server was stopped at that time), the missed backup is created about 10 minutes after the start.
+
+Each backup is a single SQLite file named after the time of the backup in UTC, for example `papra-db-2026-12-11T040000Z.sqlite`. Only files matching this pattern are deleted by the retention, other files in the backup directory are left untouched.
+
+:::tip
+Plan for enough disk space: the backup directory holds `retentionCount` copies of the database, plus one temporary copy while a backup is being created.
+:::
+
+## How it works
+
+- The backup runs in a separate process, using the same SQLite library as the server, so Papra stays responsive during the backup.
+- With the default rollback journal mode, the database file is copied while holding a shared lock. This keeps the copy consistent, and only blocks writes for the time of the file copy (usually milliseconds). A write happening at exactly that moment may fail with `database is locked`. If your database uses WAL mode, the copy is created with `VACUUM INTO` and doesn't block writes at all.
+- The copy is then verified with `PRAGMA integrity_check`. If the check fails, the copy is discarded, the previous backups are kept, and an error is logged.
+- Backup files are only readable by the user running Papra.
+
+Each backup is logged, so you can monitor it with your log tooling:
+
+- `Database backup created`, with the path, size and duration of the backup and the names of the deleted old backups.
+- `Database backup failed`, with the error. The next attempt happens at the next scheduled time or on the next start.
+
+## Restoring a backup
+
+1. Stop Papra.
+2. Move the current database file aside, for example `db.sqlite` to `db.sqlite.old`, together with the `db.sqlite-wal`, `db.sqlite-shm` or `db.sqlite-journal` files if they exist.
+3. Copy the backup to the database location with the database file name, for example `app-data/db/db.sqlite`, and make sure it is owned by the user running Papra.
+4. Start Papra. If the backup was made by an older version of Papra, the migrations are applied on start, like after an update.
+
+With docker compose, assuming the data volume is mounted from `./app-data`:
+
+```bash
+docker compose stop papra
+mv ./app-data/db/db.sqlite ./app-data/db/db.sqlite.old
+cp ./app-data/db/backups/papra-db-2026-12-11T040000Z.sqlite ./app-data/db/db.sqlite
+docker compose start papra
+```
+
+:::note
+The database and the document storage should match. Documents added after the backup was created are still in the document storage but no longer known to Papra after the restore, and documents deleted after the backup will be missing from the storage.
+:::
+
+## Limitations
+
+- Backups are only supported for a local SQLite database (a `file:` database URL). For a remote libSQL or Turso database, use the backups of your database provider.
+- Encrypted databases (with `DATABASE_ENCRYPTION_KEY`) are not supported, as the copy would not be encrypted. If backups are enabled for an unsupported database, a warning is logged on start and no backup is created.

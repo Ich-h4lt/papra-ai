@@ -7,6 +7,7 @@ import * as v from 'valibot';
 import { authConfig } from '../app/auth/auth.config';
 import { ensureAuthSecretIsNotDefaultInProduction } from '../app/auth/auth.config.models';
 import { databaseConfig } from '../app/database/database.config';
+import { databaseBackupConfig } from '../database-backup/database-backup.config';
 import { customPropertiesConfig } from '../custom-properties/custom-properties.config';
 import { documentShareLinksConfig } from '../document-share-links/document-share-links.config';
 import { documentSearchConfig } from '../documents/document-search/document-search.config';
@@ -172,6 +173,7 @@ export const configDefinition = {
   },
 
   database: databaseConfig,
+  databaseBackup: databaseBackupConfig,
   documents: documentsConfig,
   documentsStorage: documentsStorageConfig,
   documentContentExtraction: documentContentExtractionConfig,
