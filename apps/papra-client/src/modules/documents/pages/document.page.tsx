@@ -14,6 +14,7 @@ import {
   Suspense,
   Switch,
 } from 'solid-js';
+import { DocumentAiSuggestionButton } from '@/modules/ai-processing/components/document-ai-suggestion-button.component';
 import { useConfig } from '@/modules/config/config.provider';
 import { DocumentCustomPropertiesPanel } from '@/modules/custom-properties/components/document-custom-properties-panel.component';
 import { fetchCustomPropertyDefinitions } from '@/modules/custom-properties/custom-properties.services';
@@ -388,7 +389,7 @@ export const DocumentPage: Component = () => {
                   </Button>
                   <p class="text-sm text-muted-foreground mb-6">{getDocument().id}</p>
 
-                  <div class="flex gap-2 mb-2">
+                  <div class="flex flex-wrap gap-2 mb-2">
                     <Button
                       onClick={async () =>
                         downloadDocument({
@@ -422,6 +423,13 @@ export const DocumentPage: Component = () => {
                       <div class="i-tabler-share size-4 mr-2" />
                       {t('document-share-links.share-action')}
                     </Button>
+
+                    <Show when={config.aiProcessing.isEnabled && !getDocument().isDeleted}>
+                      <DocumentAiSuggestionButton
+                        document={getDocument()}
+                        organizationId={params.organizationId}
+                      />
+                    </Show>
 
                     {getDocument().isDeleted ? (
                       <Button

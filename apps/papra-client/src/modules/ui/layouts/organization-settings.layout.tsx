@@ -1,5 +1,6 @@
 import type { ParentComponent } from 'solid-js';
 import { A, useParams } from '@solidjs/router';
+import { useConfig } from '@/modules/config/config.provider';
 import { useI18n } from '@/modules/i18n/i18n.provider';
 import { SideNav } from '@/modules/ui/components/sidenav';
 import { Button } from '../components/button';
@@ -9,6 +10,7 @@ import { UserSettingsDropdown } from '@/modules/users/components/user-settings.c
 export const OrganizationSettingsLayout: ParentComponent = (props) => {
   const params = useParams();
   const { t } = useI18n();
+  const { config } = useConfig();
 
   const getNavigationItems = () => [
     {
@@ -23,6 +25,15 @@ export const OrganizationSettingsLayout: ParentComponent = (props) => {
           href: `/organizations/${params.organizationId}/settings/auto-tagging`,
           icon: 'i-tabler-tag',
         },
+        ...(config.aiProcessing.isEnabled
+          ? [
+              {
+                label: t('layout.menu.ai-processing'),
+                href: `/organizations/${params.organizationId}/settings/ai-processing`,
+                icon: 'i-tabler-sparkles',
+              },
+            ]
+          : []),
         {
           label: t('layout.menu.usage'),
           href: `/organizations/${params.organizationId}/settings/usage`,

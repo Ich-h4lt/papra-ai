@@ -62,6 +62,7 @@ describe('locales', () => {
       /^organizations\.invitations\.status\.[a-z0-9:]+$/, // organizations.invitations.status.pending
       /^socials\.[a-z0-9]+$/, // socials.bluesky
       /^document-share-links\.create\.expiration\.[a-z0-9]+$/, // document-share-links.create.expiration.24h
+      /^ai-processing\.(fields|filters|status|reasoning)\.[a-z-]+$/, // ai-processing.status.ready
     ];
 
     const keys = new Set(
