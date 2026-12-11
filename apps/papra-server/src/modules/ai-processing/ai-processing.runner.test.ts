@@ -170,6 +170,8 @@ describe('ai-processing runner', () => {
     expect(body.max_tokens).to.eql(8000);
     expect(body.reasoning_effort).to.eql('low');
     expect(body.response_format?.type).to.eql('json_schema');
+    expect(body.response_format?.json_schema?.strict).to.eql(true);
+    expect(body).not.to.have.property('stream');
     expect(body.messages[0].role).to.eql('system');
     expect(body.messages[0].content).to.contain('- Company: ACME');
     expect(body.messages.at(-1).content).to.contain(SECRET_CONTENT);
@@ -246,6 +248,39 @@ describe('ai-processing runner', () => {
     expect(row?.status).to.eql('failed');
     expect(row?.error).to.eql('The AI provider returned an error (HTTP 400)');
     expect(JSON.stringify(getLogs())).not.to.contain('987654');
+  });
+
+  test('stored errors explain cut off answers and refused API keys', async () => {
+    const replies = [
+      { kind: 'raw-content', content: '{"sender": "AC', finishReason: 'length' },
+      { kind: 'error', status: 401 },
+    ] as const;
+    let index = 0;
+
+    provider = await startFakeAiProvider({ reply: () => replies[index++] ?? { kind: 'hang' } });
+    const { db } = await setup({
+      documents: [makeDocument({ id: DOC_1 }), makeDocument({ id: DOC_2 })],
+    });
+    const config = overrideConfig(buildAiProcessingTestConfig({ baseUrl: provider.baseUrl }));
+    const runner = createAiProcessingRunner({
+      db,
+      config: { ...config, aiProcessing: { ...config.aiProcessing, concurrency: 1 } },
+      logger: createTestLogger().logger,
+    });
+
+    await enqueue({ db, documentIds: [DOC_1] });
+    await runner.tick();
+    await runner.waitForIdle();
+    await enqueue({ db, documentIds: [DOC_2] });
+    await runner.tick();
+    await runner.waitForIdle();
+
+    expect((await getRow({ db, documentId: DOC_1 }))?.error).to.eql(
+      'The answer was cut off at the output token limit: raise AI_PROCESSING_MAX_OUTPUT_TOKENS or choose less reasoning effort',
+    );
+    expect((await getRow({ db, documentId: DOC_2 }))?.error).to.eql(
+      'The AI provider refused the API key (HTTP 401)',
+    );
   });
 
   test('an unreachable provider fails the job with a connection message', async () => {
