@@ -29,3 +29,18 @@ Only maintainers release:
 - The workflow `papra-ai-docker` runs in the environment `release` and waits until a maintainer approves the deployment before building and pushing to `ghcr.io/ich-h4lt/papra-ai`.
 
 Steps: tag `v<papra version>-ai.<n>` on `main`, approve the waiting deployment, check the images, publish the GitHub release notes (Papra version, papra-ai changes, migrations, configuration changes).
+
+## Release candidates
+
+Larger features (for example the AI features) go through a release candidate before the release:
+
+- Tag `v<papra version>-ai.<n>-rc.<m>` on `main`, e.g. `v26.7.1-ai.3-rc.1`. The same workflow and approval apply. It publishes `<version>`, `<version>-rootless` and `<version>-root`, but never moves the `latest` tags.
+- Publish the GitHub release as a pre-release.
+- If something has to change, merge the fix and tag the next `-rc.<m+1>`. The final tag `v<papra version>-ai.<n>` points to the same commit as the last release candidate, nothing is added in between.
+
+## Testing
+
+1. **CI:** unit and end-to-end tests on every pull request. Features that call an AI provider are tested against a fake provider (fixed answers, errors, timeouts), tests against real providers are not needed.
+2. **Local:** before opening a pull request, the built server or image is run with made-up documents and the UI is checked in a headless browser.
+3. **Release candidate:** run by a maintainer on a real instance after checking that its backups are recent, with new features disabled first, then enabled.
+4. **Release:** the tested release candidate, tagged as release.
