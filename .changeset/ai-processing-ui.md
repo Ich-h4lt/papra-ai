@@ -1,5 +1,4 @@
 ---
-'@papra/app-client': patch
 '@papra/app': patch
 ---
 
