@@ -10,7 +10,7 @@ An unofficial variant of [Papra](https://github.com/papra-hq/papra), the open-so
 | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
 | Fix: sign-in with OAuth providers that send no `name` claim, e.g. Synology SSO ([papra-hq/papra#1561](https://github.com/papra-hq/papra/issues/1561)) | 26.7.1-ai.1 |
 | Fix: tagging rule routes accept API keys ([papra-hq/papra#1594](https://github.com/papra-hq/papra/issues/1594))                                       | 26.7.1-ai.1 |
-| Scheduled database backups                                                                                                                            | planned     |
+| Scheduled database backups, verified and caught up after downtime ([guide](../apps/docs/src/content/docs/03-guides/14-database-backups.mdx))          | 26.7.1-ai.2 |
 | AI review: suggestions for date, name, subject, summary, document type and tags, checked by a human before saving                                     | planned     |
 | Forced OCR reprocessing: re-reads every page and replaces the file with a searchable PDF, keeping the document                                        | planned     |
 
