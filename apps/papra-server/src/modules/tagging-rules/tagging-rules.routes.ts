@@ -24,7 +24,7 @@ export function registerTaggingRulesRoutes(context: RouteDefinitionContext) {
 function setupGetOrganizationTaggingRulesRoute({ app, db }: RouteDefinitionContext) {
   app.get(
     '/api/organizations/:organizationId/tagging-rules',
-    requireAuthentication(),
+    requireAuthentication({ apiKeyPermissions: ['tags:read'] }),
     validateParams(
       v.strictObject({
         organizationId: organizationIdSchema,
@@ -54,7 +54,7 @@ function setupGetOrganizationTaggingRulesRoute({ app, db }: RouteDefinitionConte
 function setupCreateTaggingRuleRoute({ app, db }: RouteDefinitionContext) {
   app.post(
     '/api/organizations/:organizationId/tagging-rules',
-    requireAuthentication(),
+    requireAuthentication({ apiKeyPermissions: ['tags:create'] }),
     validateParams(
       v.strictObject({
         organizationId: organizationIdSchema,
@@ -92,7 +92,7 @@ function setupCreateTaggingRuleRoute({ app, db }: RouteDefinitionContext) {
 function setupDeleteTaggingRuleRoute({ app, db }: RouteDefinitionContext) {
   app.delete(
     '/api/organizations/:organizationId/tagging-rules/:taggingRuleId',
-    requireAuthentication(),
+    requireAuthentication({ apiKeyPermissions: ['tags:delete'] }),
     validateParams(
       v.strictObject({
         organizationId: organizationIdSchema,
@@ -119,7 +119,7 @@ function setupDeleteTaggingRuleRoute({ app, db }: RouteDefinitionContext) {
 function setupGetTaggingRuleRoute({ app, db }: RouteDefinitionContext) {
   app.get(
     '/api/organizations/:organizationId/tagging-rules/:taggingRuleId',
-    requireAuthentication(),
+    requireAuthentication({ apiKeyPermissions: ['tags:read'] }),
     validateParams(
       v.strictObject({
         organizationId: organizationIdSchema,
@@ -151,7 +151,7 @@ function setupGetTaggingRuleRoute({ app, db }: RouteDefinitionContext) {
 function setupUpdateTaggingRuleRoute({ app, db }: RouteDefinitionContext) {
   app.put(
     '/api/organizations/:organizationId/tagging-rules/:taggingRuleId',
-    requireAuthentication(),
+    requireAuthentication({ apiKeyPermissions: ['tags:update'] }),
     validateParams(
       v.strictObject({
         organizationId: organizationIdSchema,
@@ -185,7 +185,7 @@ function setupUpdateTaggingRuleRoute({ app, db }: RouteDefinitionContext) {
 function setupApplyTaggingRuleRoute({ app, db, taskServices }: RouteDefinitionContext) {
   app.post(
     '/api/organizations/:organizationId/tagging-rules/:taggingRuleId/apply',
-    requireAuthentication(),
+    requireAuthentication({ apiKeyPermissions: ['tags:read', 'documents:update'] }),
     validateParams(
       v.strictObject({
         organizationId: organizationIdSchema,

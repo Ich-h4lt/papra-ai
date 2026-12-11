@@ -325,6 +325,73 @@ Remove a tag from a document.
 - Required API key permissions: `tags:read` and `documents:update`
 - Response: empty (204 status code)
 
+### List tagging rules
+
+**GET** `/api/organizations/:organizationId/tagging-rules`
+
+List all tagging rules in the organization, with their conditions and tags.
+
+- Required API key permissions: `tags:read`
+- Response (JSON)
+  - `taggingRules`: The list of tagging rules.
+
+### Get a tagging rule
+
+**GET** `/api/organizations/:organizationId/tagging-rules/:taggingRuleId`
+
+Get a tagging rule by its ID.
+
+- Required API key permissions: `tags:read`
+- Response (JSON)
+  - `taggingRule`: The tagging rule.
+
+### Create a tagging rule
+
+**POST** `/api/organizations/:organizationId/tagging-rules`
+
+Create a new tagging rule.
+
+- Required API key permissions: `tags:create`
+- Body
+  - `name`: The rule name (1 to 64 characters).
+  - `description`: (optional) The rule description (up to 256 characters).
+  - `enabled`: (optional) Whether the rule is applied to new documents.
+  - `conditionMatchMode`: (optional) `all` or `any` of the conditions must match.
+  - `conditions`: The list of conditions (up to 10, can be empty), each with:
+    - `field`: `name` or `content`.
+    - `operator`: `equal`, `not_equal`, `contains`, `not_contains`, `starts_with` or `ends_with`.
+    - `value`: The value to compare with (1 to 256 characters).
+  - `tagIds`: The IDs of the tags to add (at least one).
+- Response: empty (204 status code)
+
+### Update a tagging rule
+
+**PUT** `/api/organizations/:organizationId/tagging-rules/:taggingRuleId`
+
+Replace a tagging rule, including its conditions and tags.
+
+- Required API key permissions: `tags:update`
+- Body
+  - `name`: The rule name (1 to 64 characters).
+  - `description`: (optional) The rule description (up to 256 characters).
+  - `enabled`: (optional) Whether the rule is applied to new documents.
+  - `conditionMatchMode`: (optional) `all` or `any` of the conditions must match.
+  - `conditions`: The list of conditions (up to 10, can be empty), each with:
+    - `field`: `name` or `content`.
+    - `operator`: `equal`, `not_equal`, `contains`, `not_contains`, `starts_with` or `ends_with`.
+    - `value`: The value to compare with (1 to 256 characters).
+  - `tagIds`: The IDs of the tags to add (at least one).
+- Response: empty (204 status code)
+
+### Delete a tagging rule
+
+**DELETE** `/api/organizations/:organizationId/tagging-rules/:taggingRuleId`
+
+Delete a tagging rule by its ID. Tags already added to documents are kept.
+
+- Required API key permissions: `tags:delete`
+- Response: empty (204 status code)
+
 ### Apply tagging rule to existing documents
 
 **POST** `/api/organizations/:organizationId/tagging-rules/:taggingRuleId/apply`
