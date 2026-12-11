@@ -16,6 +16,7 @@ import { registerTaggingRulesRoutes } from '../tagging-rules/tagging-rules.route
 import { registerWebhooksRoutes } from '../webhooks/webhooks.routes';
 import { registerAuthRoutes } from './auth/auth.routes';
 import { registerOrganizationSettingsRoutes } from '../organizations/organization-settings/organization-settings.routes';
+import { registerAiProcessingRoutes } from '../ai-processing/ai-processing.routes';
 
 export function registerRoutes(context: RouteDefinitionContext) {
   registerAuthRoutes(context);
@@ -35,4 +36,5 @@ export function registerRoutes(context: RouteDefinitionContext) {
   registerDocumentShareLinksRoutes(context);
   registerPlanEntitlementsRoutes(context);
   registerAdminRoutes(context);
+  registerAiProcessingRoutes(context);
 }
