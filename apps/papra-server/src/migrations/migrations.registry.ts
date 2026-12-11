@@ -27,6 +27,7 @@ import { userPlanEntitlementsMigration } from './list/0024-user-plan-entitlement
 import { addOrganizationSettingsTableMigration } from './list/0025-add-organization-settings-table.migration';
 import { addIndexesMigration } from './list/0026-add-indexes.migration';
 import { aiCreditsMigration } from './list/0027-ai-credits.migration';
+import { aiProcessingMigration } from './list/0029-ai-processing.migration';
 import { pendingOrganizationInvitationsUniqueMigration } from './list/0028-pending-organization-invitations-unique.migration';
 
 export const migrations: Migration[] = [
@@ -58,4 +59,5 @@ export const migrations: Migration[] = [
   addIndexesMigration,
   aiCreditsMigration,
   pendingOrganizationInvitationsUniqueMigration,
+  aiProcessingMigration,
 ];

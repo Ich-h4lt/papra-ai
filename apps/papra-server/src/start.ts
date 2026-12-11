@@ -30,6 +30,7 @@ import { createAiCreditsRepository } from './modules/ai-credits/ai-credits.repos
 import { createPlansRepository } from './modules/plans/plans.repository';
 import { createPlanEntitlementsRepository } from './modules/plan-entitlements/plan-entitlements.repository';
 import { createSubscriptionsRepository } from './modules/subscriptions/subscriptions.repository';
+import { startAiProcessingRunner } from './modules/ai-processing/ai-processing.runner';
 
 async function startWebMode({ logger, ...dependencies }: { logger: Logger } & GlobalDependencies) {
   const server = createServer(dependencies);
@@ -49,6 +50,7 @@ async function startWorkerMode({ logger, ...deps }: { logger: Logger } & GlobalD
   }
 
   await registerTaskDefinitions(deps);
+  await startAiProcessingRunner(deps);
 
   taskServices.start();
   logger.info('Worker started');
