@@ -1,0 +1,74 @@
+name: papra-ai-docker
+
+on:
+  push:
+    tags:
+      - 'v*-ai.*'
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  docker:
+    name: Build and publish papra-ai images
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    if: github.repository == 'Ich-h4lt/papra-ai'
+    # Publishing waits for a maintainer's approval (environment protection rule)
+    environment: release
+    env:
+      IMAGE: ghcr.io/ich-h4lt/papra-ai
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+      - name: Version and metadata
+        id: meta
+        run: |
+          echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          echo "git_commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "build_date=$(git show -s --format=%cI HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@650006c6eb7dba73a995cc03b0b2d7f5ca915bee # v4.2.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/setup-qemu-action@06116385d9baf250c9f4dcb4858b16962ea869c3 # v4.1.0
+      - uses: docker/setup-buildx-action@d7f5e7f509e45cec5c76c4d5afdd7de93d0b3df5 # v4.1.0
+      - name: Rootless image
+        uses: docker/build-push-action@f9f3042f7e2789586610d6e8b85c8f03e5195baf # v7.2.0
+        with:
+          context: .
+          file: ./packages/app/Dockerfile.rootless
+          platforms: linux/amd64,linux/arm64
+          push: true
+          build-args: |
+            PAPRA_VERSION=${{ steps.meta.outputs.version }}
+            GIT_COMMIT=${{ steps.meta.outputs.git_commit }}
+            BUILD_DATE=${{ steps.meta.outputs.build_date }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/Ich-h4lt/papra-ai
+            org.opencontainers.image.licenses=AGPL-3.0-only
+          tags: |
+            ${{ env.IMAGE }}:${{ steps.meta.outputs.version }}
+            ${{ env.IMAGE }}:${{ steps.meta.outputs.version }}-rootless
+            ${{ env.IMAGE }}:latest
+            ${{ env.IMAGE }}:latest-rootless
+      - name: Root image
+        uses: docker/build-push-action@f9f3042f7e2789586610d6e8b85c8f03e5195baf # v7.2.0
+        with:
+          context: .
+          file: ./packages/app/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          build-args: |
+            PAPRA_VERSION=${{ steps.meta.outputs.version }}
+            GIT_COMMIT=${{ steps.meta.outputs.git_commit }}
+            BUILD_DATE=${{ steps.meta.outputs.build_date }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/Ich-h4lt/papra-ai
+            org.opencontainers.image.licenses=AGPL-3.0-only
+          tags: |
+            ${{ env.IMAGE }}:${{ steps.meta.outputs.version }}-root
+            ${{ env.IMAGE }}:latest-root

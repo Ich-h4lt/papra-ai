@@ -1,5 +1,8 @@
-blank_issues_enabled: true
+blank_issues_enabled: false
 contact_links:
-  - name: 💬 Discord Community
-    url: https://papra.app/discord
-    about: Join the Papra Discord community to get help, share your feedback, and stay updated on the project.
+  - name: Bug or idea for Papra itself
+    url: https://github.com/papra-hq/papra/issues
+    about: Problems that also exist in upstream Papra belong to the Papra project.
+  - name: Questions and ideas for papra-ai
+    url: https://github.com/Ich-h4lt/papra-ai/discussions
+    about: Ask questions and discuss ideas before opening an issue.
