@@ -26,7 +26,18 @@ jobs:
       - name: Version and metadata
         id: meta
         run: |
-          echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          version="${GITHUB_REF_NAME#v}"
+          # v<papra version>-ai.<n> is a release, v<papra version>-ai.<n>-rc.<m> a release candidate (never tagged latest)
+          if [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-ai\.[0-9]+$ ]]; then
+            is_release=true
+          elif [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-ai\.[0-9]+-rc\.[0-9]+$ ]]; then
+            is_release=false
+          else
+            echo "::error::Unexpected tag ${GITHUB_REF_NAME}, expected v<papra version>-ai.<n> or v<papra version>-ai.<n>-rc.<m>"
+            exit 1
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "is_release=${is_release}" >> "$GITHUB_OUTPUT"
           echo "git_commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           echo "build_date=$(git show -s --format=%cI HEAD)" >> "$GITHUB_OUTPUT"
       - uses: docker/login-action@650006c6eb7dba73a995cc03b0b2d7f5ca915bee # v4.2.0
@@ -53,8 +64,8 @@ jobs:
           tags: |
             ${{ env.IMAGE }}:${{ steps.meta.outputs.version }}
             ${{ env.IMAGE }}:${{ steps.meta.outputs.version }}-rootless
-            ${{ env.IMAGE }}:latest
-            ${{ env.IMAGE }}:latest-rootless
+            ${{ steps.meta.outputs.is_release == 'true' && format('{0}:latest', env.IMAGE) || '' }}
+            ${{ steps.meta.outputs.is_release == 'true' && format('{0}:latest-rootless', env.IMAGE) || '' }}
       - name: Root image
         uses: docker/build-push-action@f9f3042f7e2789586610d6e8b85c8f03e5195baf # v7.2.0
         with:
@@ -71,4 +82,4 @@ jobs:
             org.opencontainers.image.licenses=AGPL-3.0-only
           tags: |
             ${{ env.IMAGE }}:${{ steps.meta.outputs.version }}-root
-            ${{ env.IMAGE }}:latest-root
+            ${{ steps.meta.outputs.is_release == 'true' && format('{0}:latest-root', env.IMAGE) || '' }}

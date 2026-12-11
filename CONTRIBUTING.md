@@ -14,6 +14,7 @@ Thanks for helping. papra-ai is an unofficial variant of [Papra](https://github.
 3. Commit messages follow [Conventional Commits](https://www.conventionalcommits.org), e.g. `fix(auth): …`, `feat(ai-review): …`.
 4. Sign off every commit (DCO, see below): `git commit -s`.
 5. Before pushing: `pnpm check` and `pnpm test` must pass. Add or update tests for every behaviour change.
+   Features that call an AI provider are tested against a fake provider; tests against real providers are not needed.
 6. Open a pull request and fill in the template, including the AI usage section.
 
 No CLA is required. Contributions are accepted under the project license (AGPL-3.0).
