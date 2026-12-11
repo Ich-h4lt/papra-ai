@@ -16,16 +16,21 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      # Every new commit needs a Signed-off-by from its author or, for commits taken over
+      # from someone else (e.g. a backport from Papra), from its committer.
+      # Commits already on the `upstream` branch (Papra releases) are not checked.
       - name: Check Signed-off-by on every commit
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           fail=0
-          for c in $(git rev-list --no-merges "$BASE..$HEAD"); do
-            email=$(git show -s --format=%ae "$c")
-            if ! git show -s --format='%(trailers:key=Signed-off-by,valueonly)' "$c" | grep -qF "<$email>"; then
-              echo "::error::Commit $c has no Signed-off-by matching its author <$email>"
+          for c in $(git rev-list --no-merges "$BASE..$HEAD" --not origin/upstream); do
+            author=$(git show -s --format=%ae "$c")
+            committer=$(git show -s --format=%ce "$c")
+            signoffs=$(git show -s --format='%(trailers:key=Signed-off-by,valueonly)' "$c")
+            if ! grep -qF "<$author>" <<<"$signoffs" && ! grep -qF "<$committer>" <<<"$signoffs"; then
+              echo "::error::Commit $c has no Signed-off-by from its author <$author> or committer <$committer>"
               fail=1
             fi
           done
