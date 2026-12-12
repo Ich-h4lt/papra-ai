@@ -1,9 +1,13 @@
 import type { Component } from 'solid-js';
-import type { DuplicateDocumentSummary, DuplicateFinding } from '../duplicate-detection.types';
+import type {
+  DuplicateCheckRunStatus,
+  DuplicateDocumentSummary,
+  DuplicateFinding,
+} from '../duplicate-detection.types';
 import { formatBytes } from '@corentinth/chisels';
 import { A, useParams } from '@solidjs/router';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/solid-query';
-import { createEffect, createSignal, For, onCleanup, Show } from 'solid-js';
+import { createEffect, createSignal, For, on, Show } from 'solid-js';
 import { useConfig } from '@/modules/config/config.provider';
 import { useDeleteDocument } from '@/modules/documents/documents.composables';
 import { useI18n } from '@/modules/i18n/i18n.provider';
@@ -13,16 +17,22 @@ import { Button } from '@/modules/ui/components/button';
 import { Card, CardContent } from '@/modules/ui/components/card';
 import { createToast } from '@/modules/ui/components/sonner';
 import { DuplicateScores } from '../components/duplicate-scores.component';
+import { DuplicatesCheckRunStatus } from '../components/duplicates-check-run-status.component';
 import {
   checkOrganizationDuplicates,
   dismissDuplicateFinding,
+  fetchDuplicateCheckRun,
   fetchDuplicateFindings,
   getDuplicatesQueryKey,
 } from '../duplicate-detection.services';
 
 const PAGE_SIZE = 25;
-// After starting a check of all documents, the button stays disabled so a second click doesn't queue another full run
-const CHECK_ALL_COOLDOWN_MS = 5 * 60 * 1000;
+
+function isCheckRunActive(status: DuplicateCheckRunStatus | undefined) {
+  return status === 'queued' || status === 'running';
+}
+// How often the progress of a running check of all documents is refreshed
+const CHECK_RUN_POLL_INTERVAL_MS = 2_000;
 
 const DuplicateDocumentColumn: Component<{
   organizationId: string;
@@ -75,9 +85,28 @@ export const DuplicatesPage: Component = () => {
   const [getPageIndex, setPageIndex] = createSignal(0);
   const [getBusyFindingId, setBusyFindingId] = createSignal<string | null>(null);
   const [getIsChecking, setIsChecking] = createSignal(false);
-  const [getIsCheckAllCoolingDown, setIsCheckAllCoolingDown] = createSignal(false);
-  let checkAllCooldownTimer: ReturnType<typeof setTimeout> | undefined;
-  onCleanup(() => clearTimeout(checkAllCooldownTimer));
+
+  const checkRunQuery = useQuery(() => ({
+    queryKey: [...getDuplicatesQueryKey({ organizationId: params.organizationId }), 'check-run'],
+    queryFn: async () => fetchDuplicateCheckRun({ organizationId: params.organizationId }),
+    enabled: config.duplicateDetection.isEnabled,
+    refetchInterval: (query) =>
+      isCheckRunActive(query.state.data?.checkRun?.status) ? CHECK_RUN_POLL_INTERVAL_MS : false,
+  }));
+
+  const getCheckRun = () => checkRunQuery.data?.checkRun;
+  const getIsCheckRunActive = () => isCheckRunActive(getCheckRun()?.status);
+
+  // Once a running check finishes, its findings are shown without a manual refresh
+  createEffect(
+    on(getIsCheckRunActive, (isActive, wasActive) => {
+      if (wasActive && !isActive) {
+        void queryClient.invalidateQueries({
+          queryKey: getDuplicatesQueryKey({ organizationId: params.organizationId }),
+        });
+      }
+    }),
+  );
 
   const findingsQuery = useQuery(() => ({
     queryKey: [
@@ -149,11 +178,7 @@ export const DuplicatesPage: Component = () => {
     try {
       await checkOrganizationDuplicates({ organizationId: params.organizationId });
       createToast({ type: 'success', message: t('duplicates.check-all.started') });
-      setIsCheckAllCoolingDown(true);
-      checkAllCooldownTimer = setTimeout(
-        () => setIsCheckAllCoolingDown(false),
-        CHECK_ALL_COOLDOWN_MS,
-      );
+      await checkRunQuery.refetch();
     } catch (error) {
       createToast({ type: 'error', message: getErrorMessage({ error }) });
     } finally {
@@ -180,7 +205,7 @@ export const DuplicatesPage: Component = () => {
                 size="sm"
                 onClick={checkAll}
                 isLoading={getIsChecking()}
-                disabled={getIsCheckAllCoolingDown()}
+                disabled={getIsCheckRunActive()}
               >
                 <div class="i-tabler-search size-4 mr-1" />
                 {t('duplicates.check-all.button')}
@@ -189,6 +214,10 @@ export const DuplicatesPage: Component = () => {
           </div>
         </Show>
       </div>
+
+      <Show when={config.duplicateDetection.isEnabled && getCheckRun()}>
+        {(getRun) => <DuplicatesCheckRunStatus checkRun={getRun()} />}
+      </Show>
 
       <Show
         when={config.duplicateDetection.isEnabled}

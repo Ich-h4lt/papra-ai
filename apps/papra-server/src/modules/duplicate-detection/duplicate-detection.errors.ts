@@ -11,3 +11,9 @@ export const createDuplicateFindingNotFoundError = createErrorFactory({
   code: 'duplicate_detection.finding_not_found',
   statusCode: 404,
 });
+
+export const createDuplicateCheckAlreadyRunningError = createErrorFactory({
+  message: 'A check of all documents is already running for this organization',
+  code: 'duplicate_detection.check_already_running',
+  statusCode: 409,
+});

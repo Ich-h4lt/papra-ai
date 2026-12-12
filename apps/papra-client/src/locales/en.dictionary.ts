@@ -1655,7 +1655,13 @@ export const translations = {
   'duplicates.next-page': 'Next page',
   'duplicates.check-all.button': 'Check existing documents',
   'duplicates.check-all.started':
-    'All documents are being checked in the background. Results will appear here, refresh in a moment.',
+    'All documents are being checked in the background. The progress is shown on this page.',
+  'duplicates.check-run.queued': 'The check of all documents is waiting to start...',
+  'duplicates.check-run.progress': '{{ checked }} of {{ total }} documents checked',
+  'duplicates.check-run.last-checked': 'Last checked on {{ date }}',
+  'duplicates.check-run.failed': 'The last check of all documents failed. You can start it again.',
+  'duplicates.check-run.interrupted':
+    'The last check of all documents was interrupted, for example by a restart. You can start it again.',
   'duplicates.actions.dismiss': 'Not a duplicate',
   'duplicates.actions.dismissed': 'Marked as not a duplicate',
   'duplicates.actions.trash': 'Move to trash',
@@ -1669,5 +1675,7 @@ export const translations = {
   'duplicates.document-notice.description': 'This document seems to be the same as:',
   'duplicates.document-notice.open-page': 'Show all possible duplicates',
   'api-errors.duplicate_detection.disabled': 'Duplicate detection is not enabled on this instance',
+  'api-errors.duplicate_detection.check_already_running':
+    'A check of all documents is already running',
   'api-errors.duplicate_detection.finding_not_found': 'This duplicate was not found',
 } as const;

@@ -3,14 +3,18 @@ import {
   buildDocumentFingerprint,
   buildDuplicateSearchQuery,
   compareFingerprints,
+  getDuplicateCheckRunStatus,
   getDuplicateSearchTerms,
   getJaccardSimilarity,
+  isDuplicateCheckRunActive,
   isFingerprintComparable,
   orderDuplicatePair,
+  shouldWriteDuplicateCheckRunProgress,
   toPercent,
 } from './duplicate-detection.models';
 
-const thresholds = { textThreshold: 0.55, numberThreshold: 0.75 };
+// Same values as the defaults of the configuration
+const thresholds = { textThreshold: 0.55, numberThreshold: 0.9 };
 
 const invoice = `
   Example Energy Ltd, 12 Sample Street, 10115 Berlin
@@ -119,6 +123,39 @@ describe('duplicate-detection models', () => {
 
       expect(result.isDuplicate).to.eql(false);
       expect(result.numberScore).to.be.lessThan(0.75);
+    });
+
+    test('a monthly invoice repeating most numbers of the previous month is not a duplicate', () => {
+      // Customer number, address, phone numbers and prices repeat, only date, invoice number and amount change
+      const buildMonthlyInvoice = ({ date, invoiceNumber, amount }: Record<string, string>) => `
+        Example Telecom Ltd, 7 Sample Road, 8001 Zurich, phone 044 555 01 23, fax 044 555 01 24
+        Customer number 77812345, contract 5512-8890, invoice ${invoiceNumber} dated ${date}
+        Mobile subscription 49.90 CHF, data option 19.90 CHF, roaming 9.90 CHF, device rate 39.00 CHF
+        Total amount ${amount} CHF, payable within 30 days to account CH93 0076 2011 6238 5295 7.
+        Thank you for being our customer, your team at Example Telecom.
+      `;
+
+      const april = buildDocumentFingerprint({
+        content: buildMonthlyInvoice({
+          date: '03.04.2024',
+          invoiceNumber: '2024-0412',
+          amount: '118.70',
+        }),
+      });
+      const may = buildDocumentFingerprint({
+        content: buildMonthlyInvoice({
+          date: '03.05.2024',
+          invoiceNumber: '2024-0517',
+          amount: '124.10',
+        }),
+      });
+
+      // The text is identical and 75 % of the numbers are the same, a rescan reaches 94 to 100 %
+      expect(compareFingerprints({ a: april, b: may, ...thresholds })).to.eql({
+        isDuplicate: false,
+        textScore: 1,
+        numberScore: 0.75,
+      });
     });
 
     test('documents whose text lengths differ by more than a factor of two are never duplicates', () => {
@@ -231,6 +268,65 @@ describe('duplicate-detection models', () => {
     test('scores are stored as rounded percentages', () => {
       expect(toPercent(0.8765)).to.eql(88);
       expect(toPercent(1)).to.eql(100);
+    });
+  });
+
+  describe('getDuplicateCheckRunStatus', () => {
+    test('a queued or running check without progress for more than 15 minutes is reported as interrupted', () => {
+      const startedAtMs = Date.parse('2026-12-12T10:00:00Z');
+      const run = { status: 'running' as const, updatedAtMs: startedAtMs };
+
+      expect(getDuplicateCheckRunStatus({ run, nowMs: startedAtMs + 14 * 60_000 })).to.eql(
+        'running',
+      );
+      expect(getDuplicateCheckRunStatus({ run, nowMs: startedAtMs + 16 * 60_000 })).to.eql(
+        'interrupted',
+      );
+      expect(
+        getDuplicateCheckRunStatus({
+          run: { status: 'queued', updatedAtMs: startedAtMs },
+          nowMs: startedAtMs + 16 * 60_000,
+        }),
+      ).to.eql('interrupted');
+    });
+
+    test('a finished check keeps its status however old it is', () => {
+      const run = { status: 'done' as const, updatedAtMs: 0 };
+
+      expect(getDuplicateCheckRunStatus({ run, nowMs: Date.parse('2026-12-12T10:00:00Z') })).to.eql(
+        'done',
+      );
+    });
+  });
+
+  describe('isDuplicateCheckRunActive', () => {
+    test('only a queued or running check blocks a new one', () => {
+      expect(isDuplicateCheckRunActive({ status: 'queued' })).to.eql(true);
+      expect(isDuplicateCheckRunActive({ status: 'running' })).to.eql(true);
+      expect(isDuplicateCheckRunActive({ status: 'done' })).to.eql(false);
+      expect(isDuplicateCheckRunActive({ status: 'failed' })).to.eql(false);
+      expect(isDuplicateCheckRunActive({ status: 'interrupted' })).to.eql(false);
+    });
+  });
+
+  describe('shouldWriteDuplicateCheckRunProgress', () => {
+    test('the progress is written every 25 documents or after 2 seconds', () => {
+      expect(
+        shouldWriteDuplicateCheckRunProgress({ checkedCount: 0, lastWrittenAtMs: 0, nowMs: 0 }),
+      ).to.eql(true);
+      expect(
+        shouldWriteDuplicateCheckRunProgress({ checkedCount: 25, lastWrittenAtMs: 0, nowMs: 500 }),
+      ).to.eql(true);
+      expect(
+        shouldWriteDuplicateCheckRunProgress({ checkedCount: 26, lastWrittenAtMs: 0, nowMs: 500 }),
+      ).to.eql(false);
+      expect(
+        shouldWriteDuplicateCheckRunProgress({
+          checkedCount: 26,
+          lastWrittenAtMs: 0,
+          nowMs: 2_000,
+        }),
+      ).to.eql(true);
     });
   });
 });

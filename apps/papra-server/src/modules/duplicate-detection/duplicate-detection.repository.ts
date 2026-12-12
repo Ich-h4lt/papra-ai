@@ -31,6 +31,7 @@ export function createDuplicateDetectionRepository({ db }: { db: Database }) {
       getDocumentOpenFindings,
       dismissFinding,
       getOrganizationUndeletedDocumentIdsIterator,
+      getOrganizationUndeletedDocumentsCount,
     },
     { db },
   );
@@ -320,4 +321,21 @@ function getOrganizationUndeletedDocumentIdsIterator({
     .$dynamic();
 
   return createIterator({ query, batchSize });
+}
+
+async function getOrganizationUndeletedDocumentsCount({
+  organizationId,
+  db,
+}: {
+  organizationId: string;
+  db: Database;
+}) {
+  const [record] = await db
+    .select({ documentsCount: count(documentsTable.id) })
+    .from(documentsTable)
+    .where(
+      and(eq(documentsTable.organizationId, organizationId), eq(documentsTable.isDeleted, false)),
+    );
+
+  return { documentsCount: record?.documentsCount ?? 0 };
 }

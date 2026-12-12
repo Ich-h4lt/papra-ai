@@ -1,4 +1,9 @@
+import type { DuplicateCheckRunStatus } from './duplicate-detection.constants';
 import {
+  DUPLICATE_CHECK_RUN_PROGRESS_WRITE_EVERY_DOCUMENTS,
+  DUPLICATE_CHECK_RUN_PROGRESS_WRITE_EVERY_MS,
+  DUPLICATE_CHECK_RUN_STALE_AFTER_MS,
+  DUPLICATE_CHECK_RUN_STATUSES,
   DUPLICATE_DETECTION_MAX_LENGTH_RATIO,
   DUPLICATE_DETECTION_MAX_SEARCH_TERMS,
   DUPLICATE_DETECTION_MIN_CONTENT_LENGTH,
@@ -184,4 +189,44 @@ export function orderDuplicatePair<T extends { id: string; createdAt: Date }>({
     (a.createdAt.getTime() === b.createdAt.getTime() && a.id < b.id);
 
   return isAOlder ? { document: b, duplicateOf: a } : { document: a, duplicateOf: b };
+}
+
+// A queued or running check that made no progress for too long was interrupted, e.g. by a restart of the server
+export function getDuplicateCheckRunStatus({
+  run,
+  nowMs,
+}: {
+  run: { status: DuplicateCheckRunStatus; updatedAtMs: number };
+  nowMs: number;
+}): DuplicateCheckRunStatus {
+  const isStale = nowMs - run.updatedAtMs > DUPLICATE_CHECK_RUN_STALE_AFTER_MS;
+
+  if (isDuplicateCheckRunActive({ status: run.status }) && isStale) {
+    return DUPLICATE_CHECK_RUN_STATUSES.INTERRUPTED;
+  }
+
+  return run.status;
+}
+
+export function isDuplicateCheckRunActive({ status }: { status: DuplicateCheckRunStatus }) {
+  return (
+    status === DUPLICATE_CHECK_RUN_STATUSES.QUEUED ||
+    status === DUPLICATE_CHECK_RUN_STATUSES.RUNNING
+  );
+}
+
+// Writing the progress after every document would be wasteful, every few documents or seconds is enough for the progress bar
+export function shouldWriteDuplicateCheckRunProgress({
+  checkedCount,
+  lastWrittenAtMs,
+  nowMs,
+}: {
+  checkedCount: number;
+  lastWrittenAtMs: number;
+  nowMs: number;
+}) {
+  return (
+    checkedCount % DUPLICATE_CHECK_RUN_PROGRESS_WRITE_EVERY_DOCUMENTS === 0 ||
+    nowMs - lastWrittenAtMs >= DUPLICATE_CHECK_RUN_PROGRESS_WRITE_EVERY_MS
+  );
 }

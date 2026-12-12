@@ -22,10 +22,10 @@ export const duplicateDetectionConfig = {
     default: 0.55,
   },
   numberThreshold: {
-    doc: 'Minimum similarity (0 to 1) of the numbers found in both documents (amounts, invoice numbers, dates) for two documents to be considered duplicates. Keeps documents based on the same template, like monthly invoices, apart.',
+    doc: 'Minimum similarity (0 to 1) of the numbers found in both documents (amounts, invoice numbers, dates) for two documents to be considered duplicates. Keeps documents based on the same template, like monthly invoices, apart: their customer number, address, phone numbers and prices repeat every month, so around 80 % of their numbers are identical, while a rescan of the same document reaches 94 to 100 %.',
     schema: ratioSchema,
     env: 'DUPLICATE_DETECTION_NUMBER_THRESHOLD',
-    default: 0.75,
+    default: 0.9,
   },
   maxCandidates: {
     doc: 'Maximum number of existing documents, taken from the full-text index, that are compared with a new document.',

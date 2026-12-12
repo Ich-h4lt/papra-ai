@@ -17,3 +17,14 @@ export type DuplicateFinding = {
   document: DuplicateDocumentSummary;
   duplicateOf: DuplicateDocumentSummary;
 };
+
+// "interrupted": the check stopped without finishing, e.g. because the server restarted
+export type DuplicateCheckRunStatus = 'queued' | 'running' | 'done' | 'failed' | 'interrupted';
+
+export type DuplicateCheckRun = {
+  status: DuplicateCheckRunStatus;
+  checkedCount: number;
+  totalCount: number;
+  startedAt: Date;
+  finishedAt?: Date;
+};

@@ -10,12 +10,14 @@ import { createQueryPaginationSchemaKeys } from '../shared/schemas/pagination.sc
 import { validateParams, validateQuery } from '../shared/validation/validation';
 import { isNil } from '../shared/utils';
 import { createDuplicateFindingNotFoundError } from './duplicate-detection.errors';
+import { scopeKvStoreForDuplicateCheckRuns } from './duplicate-detection.kv-store';
 import { createDuplicateDetectionRepository } from './duplicate-detection.repository';
 import { duplicateFindingIdSchema } from './duplicate-detection.schemas';
 import {
   ensureDuplicateDetectionIsEnabled,
   ensureUserCanCheckOrganizationDuplicates,
-  scheduleOrganizationDuplicatesCheck,
+  getOrganizationDuplicatesCheckRun,
+  startOrganizationDuplicatesCheck,
 } from './duplicate-detection.usecases';
 
 const organizationParamsSchema = v.strictObject({ organizationId: organizationIdSchema });
@@ -26,6 +28,7 @@ export function registerDuplicateDetectionRoutes(context: RouteDefinitionContext
   setupGetDocumentFindingsRoute(context);
   setupDismissFindingRoute(context);
   setupCheckOrganizationRoute(context);
+  setupGetCheckRunRoute(context);
 }
 
 function setupListFindingsRoute({ app, db, config }: RouteDefinitionContext) {
@@ -151,7 +154,13 @@ function setupDismissFindingRoute({ app, db, config }: RouteDefinitionContext) {
   );
 }
 
-function setupCheckOrganizationRoute({ app, db, config, taskServices }: RouteDefinitionContext) {
+function setupCheckOrganizationRoute({
+  app,
+  db,
+  config,
+  taskServices,
+  kvStore,
+}: RouteDefinitionContext) {
   app.post(
     '/api/organizations/:organizationId/duplicates/check',
     requireAuthentication({ apiKeyPermissions: ['documents:update'] }),
@@ -167,12 +176,51 @@ function setupCheckOrganizationRoute({ app, db, config, taskServices }: RouteDef
         organizationsRepository: createOrganizationsRepository({ db }),
       });
 
-      const { jobId: taskId } = await scheduleOrganizationDuplicatesCheck({
+      const { jobId: taskId } = await startOrganizationDuplicatesCheck({
         organizationId,
         taskServices,
+        duplicateCheckRunsStore: scopeKvStoreForDuplicateCheckRuns({ kvStore }),
       });
 
       return context.json({ taskId }, 202);
+    },
+  );
+}
+
+function setupGetCheckRunRoute({ app, db, config, kvStore }: RouteDefinitionContext) {
+  app.get(
+    '/api/organizations/:organizationId/duplicates/check',
+    requireAuthentication({ apiKeyPermissions: ['documents:read'] }),
+    validateParams(organizationParamsSchema),
+    async (context) => {
+      ensureDuplicateDetectionIsEnabled({ config });
+      const { userId } = getUser({ context });
+      const { organizationId } = context.req.valid('param');
+
+      await ensureUserIsInOrganization({
+        userId,
+        organizationId,
+        organizationsRepository: createOrganizationsRepository({ db }),
+      });
+
+      const { checkRun } = await getOrganizationDuplicatesCheckRun({
+        organizationId,
+        duplicateCheckRunsStore: scopeKvStoreForDuplicateCheckRuns({ kvStore }),
+      });
+
+      if (!checkRun) {
+        return context.json({ checkRun: null });
+      }
+
+      return context.json({
+        checkRun: {
+          status: checkRun.status,
+          checkedCount: checkRun.checkedCount,
+          totalCount: checkRun.totalCount,
+          startedAt: new Date(checkRun.startedAtMs),
+          finishedAt: checkRun.finishedAtMs === null ? null : new Date(checkRun.finishedAtMs),
+        },
+      });
     },
   );
 }
