@@ -97,6 +97,9 @@ export const buildTimeConfig = {
   aiProcessing: {
     isEnabled: false as boolean,
   },
+  duplicateDetection: {
+    isEnabled: false as boolean,
+  },
 } as const;
 
 export type Config = typeof buildTimeConfig;
@@ -111,4 +114,5 @@ export type RuntimePublicConfig = Pick<
   | 'organizations'
   | 'autoTagging'
   | 'aiProcessing'
+  | 'duplicateDetection'
 >;

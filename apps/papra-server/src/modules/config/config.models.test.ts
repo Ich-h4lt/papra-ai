@@ -124,6 +124,9 @@ describe('config models', () => {
           aiProcessing: {
             isEnabled: false,
           },
+          duplicateDetection: {
+            isEnabled: false,
+          },
         },
       });
       expect(v.parse(publicConfigSchema, JSON.parse(JSON.stringify(result.publicConfig)))).toEqual(

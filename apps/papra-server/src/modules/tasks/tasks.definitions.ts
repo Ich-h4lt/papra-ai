@@ -1,5 +1,6 @@
 import { registerEnrichDocumentTask } from '../document-enrichment/tasks/enrich-document.task';
 import { registerDatabaseBackupTask } from '../database-backup/tasks/database-backup.task';
+import { registerCheckDuplicatesTasks } from '../duplicate-detection/tasks/check-duplicates.tasks';
 import type { GlobalDependencies } from '../app/server.types';
 import { registerExtractDocumentFileContentTask } from '../documents/tasks/extract-document-file-content.task';
 import { registerHardDeleteExpiredDocumentsTask } from '../documents/tasks/hard-delete-expired-documents.task';
@@ -19,4 +20,5 @@ export async function registerTaskDefinitions(deps: GlobalDependencies) {
   await registerEnrichDocumentTask(deps);
   await registerReverifyPlanEntitlementsTask(deps);
   await registerDatabaseBackupTask(deps);
+  await registerCheckDuplicatesTasks(deps);
 }

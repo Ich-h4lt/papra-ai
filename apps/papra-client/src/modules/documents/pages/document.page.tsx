@@ -16,6 +16,7 @@ import {
 } from 'solid-js';
 import { DocumentAiSuggestionButton } from '@/modules/ai-processing/components/document-ai-suggestion-button.component';
 import { useConfig } from '@/modules/config/config.provider';
+import { DocumentDuplicatesNotice } from '@/modules/duplicate-detection/components/document-duplicates-notice.component';
 import { DocumentCustomPropertiesPanel } from '@/modules/custom-properties/components/document-custom-properties-panel.component';
 import { fetchCustomPropertyDefinitions } from '@/modules/custom-properties/custom-properties.services';
 import { useShareDocumentDialog } from '@/modules/document-share-links/components/share-document-dialog.component';
@@ -456,6 +457,13 @@ export const DocumentPage: Component = () => {
                     tags={getDocument().tags}
                     asLink
                   />
+
+                  <Show when={config.duplicateDetection.isEnabled && !getDocument().isDeleted}>
+                    <DocumentDuplicatesNotice
+                      organizationId={params.organizationId}
+                      documentId={params.documentId}
+                    />
+                  </Show>
 
                   {getDocument().isDeleted && (
                     <Alert variant="destructive" class="mt-6">

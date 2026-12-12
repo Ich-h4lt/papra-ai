@@ -52,6 +52,9 @@ export function getPublicConfig({
     aiProcessing: {
       isEnabled: config.aiProcessing.isEnabled && config.ai.isEnabled,
     },
+    duplicateDetection: {
+      isEnabled: config.duplicateDetection.isEnabled,
+    },
   };
 
   return {
