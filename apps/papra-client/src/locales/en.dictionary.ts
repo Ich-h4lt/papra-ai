@@ -1666,7 +1666,7 @@ export const translations = {
   'duplicates.scores.numbers': 'numbers {{ score }}% identical',
   'duplicates.menu-badge': '{{ count }} possible {{ count, =1:duplicate, duplicates }}',
   'duplicates.document-notice.title': 'Possible duplicate',
-  'duplicates.document-notice.description': 'This document looks like the same as:',
+  'duplicates.document-notice.description': 'This document seems to be the same as:',
   'duplicates.document-notice.open-page': 'Show all possible duplicates',
   'api-errors.duplicate_detection.disabled': 'Duplicate detection is not enabled on this instance',
   'api-errors.duplicate_detection.finding_not_found': 'This duplicate was not found',

@@ -245,7 +245,7 @@ export const DuplicatesPage: Component = () => {
             </For>
           </div>
 
-          <div class="flex flex-wrap items-center justify-between gap-2 mt-4">
+          <div class="flex flex-col items-start gap-2 mt-4 sm:flex-row sm:items-center sm:justify-between">
             <span class="text-sm text-muted-foreground">
               {t('duplicates.total', { count: getFindingsCount() })}
             </span>
@@ -259,7 +259,7 @@ export const DuplicatesPage: Component = () => {
               >
                 <div class="i-tabler-chevron-left size-4" />
               </Button>
-              <span class="text-sm">
+              <span class="text-sm whitespace-nowrap">
                 {t('duplicates.page', { page: getPageIndex() + 1, pages: getPageCount() })}
               </span>
               <Button
