@@ -70,26 +70,30 @@ export const DocumentDuplicatesNotice: Component<{ organizationId: string; docum
                   `/organizations/${props.organizationId}/documents/${getOtherDocument().id}`;
 
                 return (
-                  <div class="flex flex-wrap items-center gap-2">
-                    <A href={getOtherDocumentHref()} class="font-medium hover:underline break-all">
+                  <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
+                    <A
+                      href={getOtherDocumentHref()}
+                      class="font-medium hover:underline break-words [overflow-wrap:anywhere] min-w-0 flex-1"
+                    >
                       {getOtherDocument().name}
                     </A>
-                    <span class="text-xs text-muted-foreground">
-                      {formatDate(getOtherDocument().createdAt)}
-                    </span>
-                    <DuplicateScores
-                      textScore={finding.textScore}
-                      numberScore={finding.numberScore}
-                    />
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      class="ml-auto"
-                      isLoading={getDismissingId() === finding.id}
-                      onClick={async () => dismiss(finding.id)}
-                    >
-                      {t('duplicates.actions.dismiss')}
-                    </Button>
+                    <div class="flex flex-wrap items-center gap-2 sm:shrink-0">
+                      <span class="text-xs text-muted-foreground whitespace-nowrap">
+                        {formatDate(getOtherDocument().createdAt)}
+                      </span>
+                      <DuplicateScores
+                        textScore={finding.textScore}
+                        numberScore={finding.numberScore}
+                      />
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        isLoading={getDismissingId() === finding.id}
+                        onClick={async () => dismiss(finding.id)}
+                      >
+                        {t('duplicates.actions.dismiss')}
+                      </Button>
+                    </div>
                   </div>
                 );
               }}

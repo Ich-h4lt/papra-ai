@@ -3,7 +3,7 @@ import type { DuplicateDocumentSummary, DuplicateFinding } from '../duplicate-de
 import { formatBytes } from '@corentinth/chisels';
 import { A, useParams } from '@solidjs/router';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/solid-query';
-import { createEffect, createSignal, For, Show } from 'solid-js';
+import { createEffect, createSignal, For, onCleanup, Show } from 'solid-js';
 import { useConfig } from '@/modules/config/config.provider';
 import { useDeleteDocument } from '@/modules/documents/documents.composables';
 import { useI18n } from '@/modules/i18n/i18n.provider';
@@ -21,6 +21,8 @@ import {
 } from '../duplicate-detection.services';
 
 const PAGE_SIZE = 25;
+// After starting a check of all documents, the button stays disabled so a second click doesn't queue another full run
+const CHECK_ALL_COOLDOWN_MS = 5 * 60 * 1000;
 
 const DuplicateDocumentColumn: Component<{
   organizationId: string;
@@ -36,7 +38,7 @@ const DuplicateDocumentColumn: Component<{
       <span class="text-xs font-medium text-muted-foreground">{props.label}</span>
       <A
         href={`/organizations/${props.organizationId}/documents/${props.document.id}`}
-        class="font-medium hover:underline break-all"
+        class="font-medium hover:underline break-words [overflow-wrap:anywhere]"
       >
         {props.document.name}
       </A>
@@ -73,6 +75,9 @@ export const DuplicatesPage: Component = () => {
   const [getPageIndex, setPageIndex] = createSignal(0);
   const [getBusyFindingId, setBusyFindingId] = createSignal<string | null>(null);
   const [getIsChecking, setIsChecking] = createSignal(false);
+  const [getIsCheckAllCoolingDown, setIsCheckAllCoolingDown] = createSignal(false);
+  let checkAllCooldownTimer: ReturnType<typeof setTimeout> | undefined;
+  onCleanup(() => clearTimeout(checkAllCooldownTimer));
 
   const findingsQuery = useQuery(() => ({
     queryKey: [
@@ -144,6 +149,11 @@ export const DuplicatesPage: Component = () => {
     try {
       await checkOrganizationDuplicates({ organizationId: params.organizationId });
       createToast({ type: 'success', message: t('duplicates.check-all.started') });
+      setIsCheckAllCoolingDown(true);
+      checkAllCooldownTimer = setTimeout(
+        () => setIsCheckAllCoolingDown(false),
+        CHECK_ALL_COOLDOWN_MS,
+      );
     } catch (error) {
       createToast({ type: 'error', message: getErrorMessage({ error }) });
     } finally {
@@ -152,7 +162,7 @@ export const DuplicatesPage: Component = () => {
   };
 
   return (
-    <div class="p-6 mt-4 pb-32 max-w-5xl mx-auto w-full">
+    <div class="p-4 sm:p-6 mt-4 pb-32 max-w-5xl mx-auto w-full">
       <div class="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 class="text-2xl font-bold">{t('duplicates.title')}</h1>
@@ -166,7 +176,12 @@ export const DuplicatesPage: Component = () => {
             </Button>
             {/* Checking all documents is a heavy background task, only owners and admins can start it */}
             <Show when={getIsAtLeastAdmin()}>
-              <Button size="sm" onClick={checkAll} isLoading={getIsChecking()}>
+              <Button
+                size="sm"
+                onClick={checkAll}
+                isLoading={getIsChecking()}
+                disabled={getIsCheckAllCoolingDown()}
+              >
                 <div class="i-tabler-search size-4 mr-1" />
                 {t('duplicates.check-all.button')}
               </Button>
@@ -191,7 +206,7 @@ export const DuplicatesPage: Component = () => {
             <For each={getFindings()}>
               {(finding) => (
                 <Card data-finding-id={finding.id}>
-                  <CardContent class="pt-4 pb-4 flex flex-col gap-3">
+                  <CardContent class="pt-4 pb-4 px-4 sm:px-6 flex flex-col gap-3">
                     <div class="flex flex-wrap items-center gap-2">
                       <DuplicateScores
                         textScore={finding.textScore}

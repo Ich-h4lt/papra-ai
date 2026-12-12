@@ -55,6 +55,7 @@ export async function registerCheckDuplicatesTasks({
       }
 
       logger.info({ organizationId }, 'Checking all documents of the organization for duplicates');
+      const startedAt = Date.now();
 
       const result = await checkOrganizationForDuplicates({
         organizationId,
@@ -63,7 +64,10 @@ export async function registerCheckDuplicatesTasks({
         logger,
       });
 
-      logger.info({ organizationId, ...result }, 'Duplicate check of the organization completed');
+      logger.info(
+        { organizationId, ...result, durationMs: Date.now() - startedAt },
+        'Duplicate check of the organization completed',
+      );
 
       return result;
     },

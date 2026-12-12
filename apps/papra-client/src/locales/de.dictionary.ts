@@ -1637,7 +1637,7 @@ export const translations: Partial<TranslationsDictionary> = {
   'duplicates.next-page': 'Nächste Seite',
   'duplicates.check-all.button': 'Bestehende Dokumente prüfen',
   'duplicates.check-all.started':
-    'Alle Dokumente werden im Hintergrund geprüft. Die Ergebnisse erscheinen hier, aktualisiere gleich.',
+    'Alle Dokumente werden im Hintergrund geprüft. Die Ergebnisse erscheinen in Kürze hier, aktualisieren Sie die Seite gleich.',
   'duplicates.actions.dismiss': 'Kein Duplikat',
   'duplicates.actions.dismissed': 'Als kein Duplikat markiert',
   'duplicates.actions.trash': 'In den Papierkorb',
