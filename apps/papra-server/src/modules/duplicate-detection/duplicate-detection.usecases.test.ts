@@ -1,15 +1,42 @@
+import type { TaskServices } from '../tasks/tasks.services';
 import { describe, expect, test } from 'vitest';
 import { createForbiddenError } from '../app/auth/auth.errors';
 import { createInMemoryDatabase } from '../app/database/database.test-utils';
 import { overrideConfig } from '../config/config.test-utils';
 import { createDocumentSearchRepository } from '../documents/document-search/database-fts5/database-fts5.repository';
+import { createInMemoryKvStoreDriver } from '../kv-store/drivers/in-memory/in-memory.kv-store-driver';
+import { createKvStore } from '../kv-store/kv-store';
 import { createOrganizationsRepository } from '../organizations/organizations.repository';
+import { createTestClock } from '../shared/clock/clock.test-utils';
+import { createDuplicateCheckAlreadyRunningError } from './duplicate-detection.errors';
+import { scopeKvStoreForDuplicateCheckRuns } from './duplicate-detection.kv-store';
 import { createDuplicateDetectionRepository } from './duplicate-detection.repository';
 import {
   checkDocumentForDuplicates,
   checkOrganizationForDuplicates,
   ensureUserCanCheckOrganizationDuplicates,
+  getOrganizationDuplicatesCheckRun,
+  runOrganizationDuplicatesCheck,
+  startOrganizationDuplicatesCheck,
 } from './duplicate-detection.usecases';
+
+function createDuplicateCheckRunsStore() {
+  return scopeKvStoreForDuplicateCheckRuns({
+    kvStore: createKvStore({ driver: createInMemoryKvStoreDriver() }),
+  });
+}
+
+function createRecordingTaskServices() {
+  const scheduledJobs: { taskName: string; data: unknown }[] = [];
+  const taskServices = {
+    scheduleJob: async (job: { taskName: string; data: unknown }) => {
+      scheduledJobs.push(job);
+      return { jobId: `job_${scheduledJobs.length}` };
+    },
+  } as unknown as TaskServices;
+
+  return { taskServices, scheduledJobs };
+}
 
 const invoice = `
   Example Energy Ltd, 12 Sample Street, 10115 Berlin
@@ -274,6 +301,159 @@ describe('duplicate-detection usecases', () => {
       await expect(check('usr_2')).resolves.toBeUndefined();
       await expect(check('usr_3')).rejects.toThrow(createForbiddenError());
       await expect(check('usr_4')).rejects.toThrow(createForbiddenError());
+    });
+  });
+
+  describe('startOrganizationDuplicatesCheck', () => {
+    test('a check is queued and a second start is refused while it is queued or running', async () => {
+      const duplicateCheckRunsStore = createDuplicateCheckRunsStore();
+      const { taskServices, scheduledJobs } = createRecordingTaskServices();
+      const { clock } = createTestClock({ now: '2026-12-12T10:00:00Z' });
+
+      await startOrganizationDuplicatesCheck({
+        organizationId: 'org_1',
+        taskServices,
+        duplicateCheckRunsStore,
+        clock,
+      });
+
+      expect(scheduledJobs).to.eql([
+        { taskName: 'check-organization-duplicates', data: { organizationId: 'org_1' } },
+      ]);
+
+      const { checkRun } = await getOrganizationDuplicatesCheckRun({
+        organizationId: 'org_1',
+        duplicateCheckRunsStore,
+        clock,
+      });
+
+      expect(checkRun?.status).to.eql('queued');
+
+      await expect(
+        startOrganizationDuplicatesCheck({
+          organizationId: 'org_1',
+          taskServices,
+          duplicateCheckRunsStore,
+          clock,
+        }),
+      ).rejects.toThrow(createDuplicateCheckAlreadyRunningError());
+
+      expect(scheduledJobs).to.have.length(1);
+    });
+
+    test('an interrupted check, e.g. after a restart of the server, can be started again', async () => {
+      const duplicateCheckRunsStore = createDuplicateCheckRunsStore();
+      const { taskServices, scheduledJobs } = createRecordingTaskServices();
+      const { clock } = createTestClock({ now: '2026-12-12T10:00:00Z' });
+
+      await startOrganizationDuplicatesCheck({
+        organizationId: 'org_1',
+        taskServices,
+        duplicateCheckRunsStore,
+        clock,
+      });
+
+      clock.advanceBy({ minutes: 16 });
+
+      const { checkRun } = await getOrganizationDuplicatesCheckRun({
+        organizationId: 'org_1',
+        duplicateCheckRunsStore,
+        clock,
+      });
+
+      expect(checkRun?.status).to.eql('interrupted');
+
+      await startOrganizationDuplicatesCheck({
+        organizationId: 'org_1',
+        taskServices,
+        duplicateCheckRunsStore,
+        clock,
+      });
+
+      expect(scheduledJobs).to.have.length(2);
+    });
+  });
+
+  describe('runOrganizationDuplicatesCheck', () => {
+    test('the progress and the result of the check are kept for the Duplicates page', async () => {
+      const { config, duplicateDetectionRepository } = await setup({
+        documents: [
+          createDocument({ id: 'doc_1', content: invoice, createdAt: new Date('2024-04-05') }),
+          createDocument({
+            id: 'doc_2',
+            content: nextMonthInvoice,
+            createdAt: new Date('2024-05-05'),
+          }),
+          createDocument({
+            id: 'doc_3',
+            content: rescannedInvoice,
+            createdAt: new Date('2024-06-01'),
+          }),
+        ],
+      });
+      const duplicateCheckRunsStore = createDuplicateCheckRunsStore();
+      const { clock } = createTestClock({ now: '2026-12-12T10:00:00Z' });
+
+      const result = await runOrganizationDuplicatesCheck({
+        organizationId: 'org_1',
+        duplicateDetectionRepository,
+        duplicateCheckRunsStore,
+        config,
+        clock,
+      });
+
+      // Each pair is found from both of its documents
+      expect(result).to.eql({ checkedCount: 3, totalCount: 3, duplicatesCount: 2, durationMs: 0 });
+
+      const { checkRun } = await getOrganizationDuplicatesCheckRun({
+        organizationId: 'org_1',
+        duplicateCheckRunsStore,
+        clock,
+      });
+
+      expect(checkRun).to.eql({
+        status: 'done',
+        checkedCount: 3,
+        totalCount: 3,
+        startedAtMs: Date.parse('2026-12-12T10:00:00Z'),
+        updatedAtMs: Date.parse('2026-12-12T10:00:00Z'),
+        finishedAtMs: Date.parse('2026-12-12T10:00:00Z'),
+      });
+    });
+
+    test('a check that fails is marked as failed, so it can be started again', async () => {
+      const { config, duplicateDetectionRepository } = await setup({
+        documents: [
+          createDocument({ id: 'doc_1', content: invoice, createdAt: new Date('2024-04-05') }),
+        ],
+      });
+      const duplicateCheckRunsStore = createDuplicateCheckRunsStore();
+      const { clock } = createTestClock({ now: '2026-12-12T10:00:00Z' });
+
+      const failingRepository = {
+        ...duplicateDetectionRepository,
+        getOrganizationUndeletedDocumentIdsIterator: () => {
+          throw new Error('Database unavailable');
+        },
+      };
+
+      await expect(
+        runOrganizationDuplicatesCheck({
+          organizationId: 'org_1',
+          duplicateDetectionRepository: failingRepository,
+          duplicateCheckRunsStore,
+          config,
+          clock,
+        }),
+      ).rejects.toThrow('Database unavailable');
+
+      const { checkRun } = await getOrganizationDuplicatesCheckRun({
+        organizationId: 'org_1',
+        duplicateCheckRunsStore,
+        clock,
+      });
+
+      expect(checkRun?.status).to.eql('failed');
     });
   });
 });

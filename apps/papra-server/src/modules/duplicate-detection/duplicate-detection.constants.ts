@@ -31,3 +31,22 @@ export const DUPLICATE_DETECTION_MAX_LENGTH_RATIO = 2;
 export const DUPLICATE_DETECTION_MAX_SEARCH_TERMS = 15;
 export const DUPLICATE_DETECTION_MIN_SEARCH_NUMBER_DIGITS = 5;
 export const DUPLICATE_DETECTION_MIN_SEARCH_WORD_LENGTH = 7;
+
+// Progress of a check of all documents of an organization, kept in the kv store so it survives a restart
+export const DUPLICATE_CHECK_RUN_STATUSES = {
+  QUEUED: 'queued',
+  RUNNING: 'running',
+  DONE: 'done',
+  FAILED: 'failed',
+  // Computed when reading: a queued or running check without progress for too long was interrupted (e.g. by a restart)
+  INTERRUPTED: 'interrupted',
+} as const;
+
+export type DuplicateCheckRunStatus =
+  (typeof DUPLICATE_CHECK_RUN_STATUSES)[keyof typeof DUPLICATE_CHECK_RUN_STATUSES];
+
+export const DUPLICATE_CHECK_RUN_STALE_AFTER_MS = 15 * 60 * 1000;
+
+// The progress is written every this many documents, or when this much time passed since the last write
+export const DUPLICATE_CHECK_RUN_PROGRESS_WRITE_EVERY_DOCUMENTS = 25;
+export const DUPLICATE_CHECK_RUN_PROGRESS_WRITE_EVERY_MS = 2_000;

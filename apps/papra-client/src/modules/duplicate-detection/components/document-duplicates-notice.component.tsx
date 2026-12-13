@@ -69,15 +69,16 @@ export const DocumentDuplicatesNotice: Component<{ organizationId: string; docum
                 const getOtherDocumentHref = () =>
                   `/organizations/${props.organizationId}/documents/${getOtherDocument().id}`;
 
+                // The name gets its own line: next to the details it would be squeezed into a narrow column
                 return (
-                  <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
+                  <div class="flex flex-col gap-1">
                     <A
                       href={getOtherDocumentHref()}
-                      class="font-medium hover:underline break-words [overflow-wrap:anywhere] min-w-0 flex-1"
+                      class="font-medium hover:underline break-words [overflow-wrap:anywhere]"
                     >
                       {getOtherDocument().name}
                     </A>
-                    <div class="flex flex-wrap items-center gap-2 sm:shrink-0">
+                    <div class="flex flex-wrap items-center gap-2">
                       <span class="text-xs text-muted-foreground whitespace-nowrap">
                         {formatDate(getOtherDocument().createdAt)}
                       </span>

@@ -1637,7 +1637,14 @@ export const translations: Partial<TranslationsDictionary> = {
   'duplicates.next-page': 'Nächste Seite',
   'duplicates.check-all.button': 'Bestehende Dokumente prüfen',
   'duplicates.check-all.started':
-    'Alle Dokumente werden im Hintergrund geprüft. Die Ergebnisse erscheinen in Kürze hier, aktualisieren Sie die Seite gleich.',
+    'Alle Dokumente werden im Hintergrund geprüft. Der Fortschritt wird auf dieser Seite angezeigt.',
+  'duplicates.check-run.queued': 'Die Prüfung aller Dokumente startet in Kürze...',
+  'duplicates.check-run.progress': '{{ checked }} von {{ total }} Dokumenten geprüft',
+  'duplicates.check-run.last-checked': 'Zuletzt geprüft am {{ date }}',
+  'duplicates.check-run.failed':
+    'Die letzte Prüfung aller Dokumente ist fehlgeschlagen. Sie können sie erneut starten.',
+  'duplicates.check-run.interrupted':
+    'Die letzte Prüfung aller Dokumente wurde unterbrochen, zum Beispiel durch einen Neustart. Sie können sie erneut starten.',
   'duplicates.actions.dismiss': 'Kein Duplikat',
   'duplicates.actions.dismissed': 'Als kein Duplikat markiert',
   'duplicates.actions.trash': 'In den Papierkorb',
@@ -1652,5 +1659,7 @@ export const translations: Partial<TranslationsDictionary> = {
   'duplicates.document-notice.open-page': 'Alle möglichen Duplikate anzeigen',
   'api-errors.duplicate_detection.disabled':
     'Die Duplikaterkennung ist auf dieser Instanz nicht eingeschaltet',
+  'api-errors.duplicate_detection.check_already_running':
+    'Es läuft bereits eine Prüfung aller Dokumente',
   'api-errors.duplicate_detection.finding_not_found': 'Dieses Duplikat wurde nicht gefunden',
 };

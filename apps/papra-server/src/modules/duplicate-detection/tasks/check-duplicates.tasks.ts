@@ -1,15 +1,17 @@
 import type { Database } from '../../app/database/database.types';
 import type { Config } from '../../config/config.types';
+import type { KvStore } from '../../kv-store/kv-store.types';
 import type { TaskServices } from '../../tasks/tasks.services';
 import { createLogger } from '../../shared/logger/logger';
 import {
   CHECK_DOCUMENT_DUPLICATES_TASK_NAME,
   CHECK_ORGANIZATION_DUPLICATES_TASK_NAME,
 } from '../duplicate-detection.constants';
+import { scopeKvStoreForDuplicateCheckRuns } from '../duplicate-detection.kv-store';
 import { createDuplicateDetectionRepository } from '../duplicate-detection.repository';
 import {
   checkDocumentForDuplicates,
-  checkOrganizationForDuplicates,
+  runOrganizationDuplicatesCheck,
 } from '../duplicate-detection.usecases';
 
 const logger = createLogger({ namespace: 'tasks:duplicate-detection' });
@@ -18,10 +20,12 @@ export async function registerCheckDuplicatesTasks({
   taskServices,
   db,
   config,
+  kvStore,
 }: {
   taskServices: TaskServices;
   db: Database;
   config: Config;
+  kvStore: KvStore;
 }) {
   taskServices.registerTask({
     taskName: CHECK_DOCUMENT_DUPLICATES_TASK_NAME,
@@ -55,19 +59,16 @@ export async function registerCheckDuplicatesTasks({
       }
 
       logger.info({ organizationId }, 'Checking all documents of the organization for duplicates');
-      const startedAt = Date.now();
 
-      const result = await checkOrganizationForDuplicates({
+      const result = await runOrganizationDuplicatesCheck({
         organizationId,
         duplicateDetectionRepository: createDuplicateDetectionRepository({ db }),
+        duplicateCheckRunsStore: scopeKvStoreForDuplicateCheckRuns({ kvStore }),
         config,
         logger,
       });
 
-      logger.info(
-        { organizationId, ...result, durationMs: Date.now() - startedAt },
-        'Duplicate check of the organization completed',
-      );
+      logger.info({ organizationId, ...result }, 'Duplicate check of the organization completed');
 
       return result;
     },

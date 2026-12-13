@@ -1,5 +1,5 @@
 import type { AsDto } from '../shared/http/http-client.types';
-import type { DuplicateFinding } from './duplicate-detection.types';
+import type { DuplicateCheckRun, DuplicateFinding } from './duplicate-detection.types';
 import { apiClient } from '../shared/http/api-client';
 import { coerceDates } from '../shared/http/http-client.models';
 
@@ -77,4 +77,30 @@ export async function checkOrganizationDuplicates({ organizationId }: { organiza
     path: `/api/organizations/${organizationId}/duplicates/check`,
     method: 'POST',
   });
+}
+
+export async function fetchDuplicateCheckRun({ organizationId }: { organizationId: string }) {
+  const { checkRun } = await apiClient<{
+    checkRun:
+      | (Omit<DuplicateCheckRun, 'startedAt' | 'finishedAt'> & {
+          startedAt: string;
+          finishedAt: string | null;
+        })
+      | null;
+  }>({
+    path: `/api/organizations/${organizationId}/duplicates/check`,
+    method: 'GET',
+  });
+
+  if (!checkRun) {
+    return { checkRun: undefined };
+  }
+
+  return {
+    checkRun: {
+      ...checkRun,
+      startedAt: new Date(checkRun.startedAt),
+      finishedAt: checkRun.finishedAt ? new Date(checkRun.finishedAt) : undefined,
+    } satisfies DuplicateCheckRun,
+  };
 }
