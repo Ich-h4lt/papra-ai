@@ -16,6 +16,8 @@ export default defineConfig({
     // MDX with markdown inside JSX component children gets mangled by the formatter
     // (the markdown/JSX boundary is ambiguous and indentation-sensitive). Plain .md is fine.
     '**/*.mdx',
+    // Generated copy of the GitHub wiki; preserve its original formatting.
+    'docs/wiki/**',
     'apps/docs/src/scripts/posthog.script.js',
   ],
 });
