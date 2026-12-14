@@ -1,0 +1,25 @@
+**papra-ai** is a fork of [Papra](https://github.com/papra-hq/papra), the minimalistic document management and archiving platform. It follows Papra's releases and adds a few features and fixes on top. Everything papra-ai adds is **opt-in**: without the new settings, papra-ai behaves like the Papra release it is based on.
+
+This wiki documents what papra-ai adds. For everything else (installation, storage, authentication, API, …) the [Papra documentation](https://docs.papra.app) applies.
+
+## What papra-ai adds
+
+| Feature | Since | Page |
+| --- | --- | --- |
+| **AI processing:** reviewed AI suggestions for date, name, type, tags and a summary, for many documents at once | 26.7.1-ai.3 | [[AI processing]] |
+| **Duplicate detection:** finds documents that are almost the same, e.g. a letter scanned twice | 26.7.1-ai.3 | [[Duplicate detection]] |
+| **Database backups:** scheduled, verified backups of the SQLite database | 26.7.1-ai.2 | [[Database backups]] |
+| **Fixes:** sign-in with OIDC providers without a `name` claim, tagging rules with API keys | 26.7.1-ai.1 | [[Fixes to Papra]] |
+
+## Getting started
+
+1. [[Installation and updates]]: images, versions, release candidates, how to update.
+2. [[Configuration]]: how the configuration file and environment variables work, with an example for all papra-ai features.
+3. Enable the features you want, one at a time.
+
+## Links
+
+- [Releases and release notes](https://github.com/Ich-h4lt/papra-ai/releases)
+- [Roadmap](https://github.com/Ich-h4lt/papra-ai/issues/14)
+- [Issues](https://github.com/Ich-h4lt/papra-ai/issues): bugs, questions and ideas
+- [Contributing](https://github.com/Ich-h4lt/papra-ai/blob/main/CONTRIBUTING.md)
