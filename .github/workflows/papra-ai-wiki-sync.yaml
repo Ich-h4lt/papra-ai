@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 concurrency:
   group: papra-ai-wiki-mirror
@@ -42,16 +43,42 @@ jobs:
           fi
           mkdir -p docs/wiki
           rsync -a --delete --exclude='.git' "$tmp/export/" docs/wiki/
-      - name: Commit and push changed mirror
+      - name: Create or update wiki mirror pull request
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          branch='automation/wiki-mirror'
+          ref="refs/heads/$branch"
+          pr=$(gh pr list --head "$branch" --base main --state open --json number --jq '.[0].number // empty')
           git add -A -- docs/wiki/
           if git diff --cached --quiet; then
             echo "Wiki mirror is already up to date"
+            if [[ -n "$pr" ]]; then
+              gh pr close "$pr" --comment "The wiki mirror is already current on main."
+            fi
             exit 0
+          fi
+          previous=$(git ls-remote --heads origin "$ref" | cut -f1)
+          if [[ -n "$previous" ]]; then
+            git fetch --no-tags origin "$ref"
+            previous=$(git rev-parse FETCH_HEAD)
+            # Do not reset an unchanged open PR or invalidate its checks.
+            if [[ -n "$pr" ]] && git diff --cached --quiet "$previous" -- docs/wiki/; then
+              echo "The existing mirror pull request is already current"
+              exit 0
+            fi
           fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit --signoff -m "docs: sync GitHub wiki mirror"
-          git push origin HEAD:main
+          # This branch is generated exclusively by this workflow; never push to main.
+          git push --force-with-lease="$ref:$previous" origin "HEAD:$ref"
+          if [[ -n "$pr" ]]; then
+            echo "Updated wiki mirror pull request #$pr"
+          else
+            gh pr create --base main --head "$branch" \
+              --title "docs: sync GitHub wiki mirror" \
+              --body "Generated copy of the GitHub wiki. Review the diff and approve workflow runs if required. The wiki remains the source of truth."
+          fi
