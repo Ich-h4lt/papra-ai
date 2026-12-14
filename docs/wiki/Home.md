@@ -2,6 +2,8 @@
 
 This wiki documents what papra-ai adds. For everything else (installation, storage, authentication, API, …) the [Papra documentation](https://docs.papra.app) applies.
 
+> This wiki is published from the [documentation sources in the papra-ai repository](https://github.com/Ich-h4lt/papra-ai/tree/main/docs/wiki). Submit documentation changes through pull requests against that directory. Direct wiki edits may be overwritten by the publishing workflow.
+
 ## What papra-ai adds
 
 | Feature | Since | Page |
