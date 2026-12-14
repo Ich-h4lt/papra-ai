@@ -1,0 +1,68 @@
+name: Publish wiki from repository
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'docs/wiki/**'
+      - '.github/workflows/papra-ai-wiki-publish.yaml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: papra-ai-wiki-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'Ich-h4lt/papra-ai' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Publish tracked wiki pages
+        shell: bash
+        env:
+          WIKI_TOKEN: ${{ secrets.WIKI_PUBLISH_TOKEN || github.token }}
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          mkdir -p "$tmp/export"
+          git archive HEAD:docs/wiki | tar -xf - -C "$tmp/export"
+          if [[ ! -s "$tmp/export/Home.md" ]]; then
+            echo "::error::Missing Home.md; refusing to publish"
+            exit 1
+          fi
+          if find "$tmp/export" -type l -print -quit | grep -q .; then
+            echo "::error::Wiki sources contain symlinks; refusing to publish"
+            exit 1
+          fi
+          # Keep credentials out of remote URLs and logs.
+          cat > "$tmp/askpass" <<'EOF'
+          #!/bin/sh
+          case "$1" in
+            *Username*) printf '%s\n' x-access-token ;;
+            *) printf '%s\n' "$WIKI_TOKEN" ;;
+          esac
+          EOF
+          chmod 700 "$tmp/askpass"
+          export GIT_ASKPASS="$tmp/askpass"
+          export GIT_TERMINAL_PROMPT=0
+          git clone --depth 1 https://github.com/Ich-h4lt/papra-ai.wiki.git "$tmp/wiki"
+          rsync -a --delete --exclude='.git' "$tmp/export/" "$tmp/wiki/"
+          git -C "$tmp/wiki" add -A
+          if git -C "$tmp/wiki" diff --cached --quiet; then
+            echo "Wiki is already current"
+            exit 0
+          fi
+          git -C "$tmp/wiki" config user.name 'github-actions[bot]'
+          git -C "$tmp/wiki" config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C "$tmp/wiki" commit --signoff -m "docs: publish wiki from repository $(git rev-parse --short HEAD)"
+          git -C "$tmp/wiki" push origin HEAD
