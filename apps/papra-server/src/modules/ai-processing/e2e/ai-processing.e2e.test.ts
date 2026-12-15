@@ -577,6 +577,41 @@ describe('ai-processing e2e', () => {
       ).toEqual([]);
     });
 
+    test('with sender tag prefixes, a required sender needs a sender tag', async () => {
+      const { request } = await setup();
+
+      const saved = await request({
+        path: `/api/organizations/${ORG_ID}/ai-processing/settings`,
+        method: 'PUT',
+        body: { senderTagPrefixes: ['Company: '], requiredFields: ['sender'] },
+      });
+
+      expect(saved.status).toBe(200);
+      expect(
+        ((await saved.json()) as { settings: { senderTagPrefixes: string[] } }).settings
+          .senderTagPrefixes,
+      ).toEqual(['Company: ']);
+
+      const withoutSender = await request({
+        path: `/api/organizations/${ORG_ID}/documents/${DOC_2}/ai-processing/apply`,
+        method: 'POST',
+        body: { addTagIds: [TAG_JANE] },
+      });
+
+      expect(withoutSender.status).toBe(400);
+      expect(((await withoutSender.json()) as { error: { message: string } }).error.message).toBe(
+        'Some required fields are missing: sender',
+      );
+
+      const withSender = await request({
+        path: `/api/organizations/${ORG_ID}/documents/${DOC_2}/ai-processing/apply`,
+        method: 'POST',
+        body: { addTagIds: [TAG_ACME] },
+      });
+
+      expect(withSender.status).toBe(200);
+    });
+
     test('documents and tags of other organizations cannot be used', async () => {
       const { request } = await setup();
 

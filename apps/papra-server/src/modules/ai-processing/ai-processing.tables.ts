@@ -26,6 +26,7 @@ export const organizationAiProcessingSettingsTable = sqliteTable(
     nameTemplate: text('name_template'),
     typeTagPrefix: text('type_tag_prefix'),
     whoTagPrefixes: text('who_tag_prefixes', { mode: 'json' }).$type<string[]>(),
+    senderTagPrefixes: text('sender_tag_prefixes', { mode: 'json' }).$type<string[]>(),
     ignoredTagPrefixes: text('ignored_tag_prefixes', { mode: 'json' }).$type<string[]>(),
     summaryToNotes: integer('summary_to_notes', { mode: 'boolean' }),
     requiredFields: text('required_fields', { mode: 'json' }).$type<AiProcessingField[]>(),

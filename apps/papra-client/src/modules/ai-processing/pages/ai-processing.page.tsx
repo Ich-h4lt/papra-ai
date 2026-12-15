@@ -9,7 +9,17 @@ import type { Tag } from '@/modules/tags/tags.types';
 import { safely } from '@corentinth/chisels';
 import { A, useParams } from '@solidjs/router';
 import { useQuery } from '@tanstack/solid-query';
-import { createEffect, createMemo, createSignal, For, on, Show, Suspense, untrack } from 'solid-js';
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  For,
+  Index,
+  on,
+  Show,
+  Suspense,
+  untrack,
+} from 'solid-js';
 import { createStore, produce } from 'solid-js/store';
 import { useConfig } from '@/modules/config/config.provider';
 import { useI18n } from '@/modules/i18n/i18n.provider';
@@ -35,7 +45,7 @@ import {
   buildApplyRequest,
   computeOverview,
   createReview,
-  formatTopValues,
+  getTopValues,
   getMissingReviewFields,
   isPendingStatus,
 } from '../ai-processing.models';
@@ -59,6 +69,43 @@ import { AiProcessingStatusBadge } from '../components/ai-processing-status-badg
 
 type ReviewEntry = { key: string; review: AiProcessingReview };
 
+type OverviewLine = {
+  label: string;
+  value?: string;
+  counts?: [string, number][];
+  empty?: string;
+  suffix?: string;
+};
+
+// "+ N more" expands the line to all values, "Show less" collapses it again
+const OverviewValues: Component<{ counts: [string, number][]; empty: string; suffix: string }> = (
+  props,
+) => {
+  const { t } = useI18n();
+  const [getIsExpanded, setIsExpanded] = createSignal(false);
+  const getValues = () => getTopValues({ counts: props.counts, isExpanded: getIsExpanded() });
+
+  return (
+    <Show when={props.counts.length > 0} fallback={`${props.empty}${props.suffix}`}>
+      {getValues().text}
+      <Show when={getValues().hiddenCount > 0 || getValues().canCollapse}>
+        {' · '}
+        <button
+          type="button"
+          class="text-primary hover:underline"
+          aria-expanded={getIsExpanded()}
+          onClick={() => setIsExpanded(!getIsExpanded())}
+        >
+          {getIsExpanded()
+            ? t('ai-processing.overview.less')
+            : t('ai-processing.overview.more', { count: getValues().hiddenCount })}
+        </button>
+      </Show>
+      {props.suffix}
+    </Show>
+  );
+};
+
 const OverviewPanel: Component<{
   rows: AiProcessingOverviewRow[];
   settings: AiProcessingSettings;
@@ -71,15 +118,19 @@ const OverviewPanel: Component<{
   const getOverview = createMemo(() =>
     computeOverview({ rows: props.rows, settings: props.settings, tags: props.tags }),
   );
-  const top = (counts: [string, number][], empty = '–') =>
-    counts.length
-      ? formatTopValues({
-          counts,
-          moreLabel: (count) => t('ai-processing.overview.more', { count }),
-        })
-      : empty;
+  const top = (
+    label: string,
+    counts: [string, number][],
+    empty = '–',
+    suffix = '',
+  ): OverviewLine => ({
+    label,
+    counts,
+    empty,
+    suffix,
+  });
 
-  const getLines = () => {
+  const getLines = (): OverviewLine[] => {
     const overview = getOverview();
     const duration =
       overview.averageDurationMs === null
@@ -89,31 +140,34 @@ const OverviewPanel: Component<{
           });
 
     return [
-      [
-        t('ai-processing.overview.state'),
-        t('ai-processing.overview.state.value', {
+      {
+        label: t('ai-processing.overview.state'),
+        value: t('ai-processing.overview.state.value', {
           documents: overview.documentsCount,
           ready: overview.readyCount,
           failed: overview.failedCount,
           running: overview.runningCount,
           applied: overview.appliedCount,
         }),
-      ],
-      [t('ai-processing.overview.missing-fields'), String(overview.missingFieldsCount)],
-      [t('ai-processing.overview.date'), t('ai-processing.overview.date.value', overview.date)],
-      [t('ai-processing.fields.sender'), top(overview.senders)],
+      },
+      {
+        label: t('ai-processing.overview.missing-fields'),
+        value: String(overview.missingFieldsCount),
+      },
+      {
+        label: t('ai-processing.overview.date'),
+        value: t('ai-processing.overview.date.value', overview.date),
+      },
+      top(t('ai-processing.fields.sender'), overview.senders),
       ...(props.settings.typeTagPrefix
-        ? [[t('ai-processing.fields.type'), top(overview.types)]]
+        ? [top(t('ai-processing.fields.type'), overview.types)]
         : []),
       ...(props.settings.whoTagPrefixes.length
-        ? [[t('ai-processing.fields.who'), top(overview.who)]]
+        ? [top(t('ai-processing.fields.who'), overview.who)]
         : []),
-      [
-        t('ai-processing.overview.new-tags'),
-        top(overview.newTags, t('ai-processing.overview.none')),
-      ],
-      [t('ai-processing.overview.tags'), top(overview.tags)],
-      [t('ai-processing.overview.model'), `${top(overview.models)}${duration}`],
+      top(t('ai-processing.overview.new-tags'), overview.newTags, t('ai-processing.overview.none')),
+      top(t('ai-processing.overview.tags'), overview.tags),
+      top(t('ai-processing.overview.model'), overview.models, '–', duration),
     ];
   };
 
@@ -134,14 +188,25 @@ const OverviewPanel: Component<{
         </span>
       </summary>
       <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 mt-3">
-        <For each={getLines()}>
-          {([label, value]) => (
+        {/* Index keeps the expanded state of a line while the overview refreshes */}
+        <Index each={getLines()}>
+          {(getLine) => (
             <>
-              <dt class="text-muted-foreground">{label}</dt>
-              <dd class="break-words">{value}</dd>
+              <dt class="text-muted-foreground">{getLine().label}</dt>
+              <dd class="break-words">
+                <Show when={getLine().counts} fallback={getLine().value}>
+                  {(getCounts) => (
+                    <OverviewValues
+                      counts={getCounts()}
+                      empty={getLine().empty ?? '–'}
+                      suffix={getLine().suffix ?? ''}
+                    />
+                  )}
+                </Show>
+              </dd>
             </>
           )}
-        </For>
+        </Index>
       </dl>
     </details>
   );

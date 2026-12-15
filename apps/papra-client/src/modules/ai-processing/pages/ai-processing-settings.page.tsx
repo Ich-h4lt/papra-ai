@@ -57,6 +57,7 @@ type SettingsForm = {
   nameTemplate: string;
   typeTagPrefix: string;
   whoTagPrefixes: string;
+  senderTagPrefixes: string;
   ignoredTagPrefixes: string;
   summaryToNotes: boolean;
   requiredFields: AiProcessingField[];
@@ -69,6 +70,7 @@ function toForm(settings: AiProcessingSettings): SettingsForm {
     nameTemplate: settings.nameTemplate ?? '',
     typeTagPrefix: settings.typeTagPrefix?.trim() ?? '',
     whoTagPrefixes: formatTagPrefixes({ prefixes: settings.whoTagPrefixes }),
+    senderTagPrefixes: formatTagPrefixes({ prefixes: settings.senderTagPrefixes ?? [] }),
     ignoredTagPrefixes: formatTagPrefixes({ prefixes: settings.ignoredTagPrefixes }),
     summaryToNotes: settings.summaryToNotes,
     requiredFields: settings.requiredFields,
@@ -203,6 +205,7 @@ export const AiProcessingSettingsPage: Component = () => {
       nameTemplate: null,
       typeTagPrefix: null,
       whoTagPrefixes: [],
+      senderTagPrefixes: [],
       ignoredTagPrefixes: [],
       summaryToNotes: false,
       requiredFields: [],
@@ -261,6 +264,7 @@ export const AiProcessingSettingsPage: Component = () => {
           nameTemplate: form.nameTemplate.trim() || null,
           typeTagPrefix: normalizeTagPrefix({ prefix: form.typeTagPrefix }) || null,
           whoTagPrefixes: parseTagPrefixes({ value: form.whoTagPrefixes }),
+          senderTagPrefixes: parseTagPrefixes({ value: form.senderTagPrefixes }),
           ignoredTagPrefixes: parseTagPrefixes({ value: form.ignoredTagPrefixes }),
           summaryToNotes: form.summaryToNotes,
           requiredFields: form.requiredFields,
@@ -286,7 +290,12 @@ export const AiProcessingSettingsPage: Component = () => {
   };
 
   const textInput = (
-    key: 'nameTemplate' | 'typeTagPrefix' | 'whoTagPrefixes' | 'ignoredTagPrefixes',
+    key:
+      | 'nameTemplate'
+      | 'typeTagPrefix'
+      | 'whoTagPrefixes'
+      | 'senderTagPrefixes'
+      | 'ignoredTagPrefixes',
     label: string,
     description: string,
     maxLength = 400,
@@ -400,6 +409,11 @@ export const AiProcessingSettingsPage: Component = () => {
                     'whoTagPrefixes',
                     t('ai-processing.settings.who-prefixes'),
                     t('ai-processing.settings.who-prefixes.description'),
+                  )}
+                  {textInput(
+                    'senderTagPrefixes',
+                    t('ai-processing.settings.sender-prefixes'),
+                    t('ai-processing.settings.sender-prefixes.description'),
                   )}
                   {textInput(
                     'ignoredTagPrefixes',

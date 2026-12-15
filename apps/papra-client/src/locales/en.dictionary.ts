@@ -1547,6 +1547,7 @@ export const translations = {
   'ai-processing.overview.model': 'Model',
   'ai-processing.overview.average-duration': ', ⌀ {{ seconds }} s',
   'ai-processing.overview.more': '+ {{ count }} more',
+  'ai-processing.overview.less': 'Show less',
   'ai-processing.overview.none': 'none',
   'ai-processing.review.required': 'Required field',
   'ai-processing.review.date.none': 'The AI found no date',
@@ -1560,7 +1561,12 @@ export const translations = {
   'ai-processing.review.type.new-confirm': 'Add',
   'ai-processing.review.type.replaces': 'Replaces: {{ types }}',
   'ai-processing.review.who.hint':
-    'Follows the selected person and group tags; only used for the name',
+    'Follows the selected person and group tags, a person in a selected group is left out; only used for the name',
+  'ai-processing.review.sender.none': '(none)',
+  'ai-processing.review.sender.new-option': '{{ sender }} (new)',
+  'ai-processing.review.sender.add': '+ New sender…',
+  'ai-processing.review.sender.new-placeholder': 'New sender, e.g. ACME',
+  'ai-processing.review.sender.hint': 'Follows the selected sender tags',
   'ai-processing.review.summary': 'Summary (added to the notes)',
   'ai-processing.review.summary.appended':
     'The document already has notes; the summary is appended.',
@@ -1606,6 +1612,9 @@ export const translations = {
   'ai-processing.settings.who-prefixes': 'Person and group tag prefixes',
   'ai-processing.settings.who-prefixes.description':
     'Comma separated, e.g. "Person:, Group:". Empty: no who field.',
+  'ai-processing.settings.sender-prefixes': 'Sender tag prefixes',
+  'ai-processing.settings.sender-prefixes.description':
+    'Comma separated, e.g. "Company:, Authority:". The AI picks the sender from these tags. Empty: sender as free text.',
   'ai-processing.settings.ignored-prefixes': 'Ignored tag prefixes',
   'ai-processing.settings.ignored-prefixes.description':
     'Comma separated. The AI does not see or suggest these tags, e.g. "Status:".',

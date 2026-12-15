@@ -1,18 +1,21 @@
 import type { AiProcessingSettings, AiProcessingSuggestion } from './ai-processing.types';
 import { describe, expect, test } from 'vitest';
 import {
+  addNewSender,
   addNewType,
   buildApplyRequest,
   buildDocumentName,
   computeOverview,
   createReview,
   formatTagPrefixes,
-  formatTopValues,
+  getTopValues,
   getMissingReviewFields,
+  getReviewSender,
   getWhoNamePart,
   normalizeTagPrefix,
   parseTagPrefixes,
   refreshReview,
+  setReviewSender,
   toggleReviewNewTag,
   toggleReviewTag,
   toIsoDate,
@@ -24,6 +27,7 @@ const settings: AiProcessingSettings = {
   nameTemplate: '{date}-{sender}-{type}-{subject}-{who}',
   typeTagPrefix: 'Type: ',
   whoTagPrefixes: ['Person: ', 'Group: '],
+  senderTagPrefixes: [],
   ignoredTagPrefixes: ['Status: '],
   summaryToNotes: true,
   requiredFields: ['date', 'type', 'who'],
@@ -209,8 +213,9 @@ describe('ai-processing models', () => {
         settings,
         tags,
       });
-      expect(review.who).to.eql('Jane Jane John');
-      expect(review.name).to.eql('20260301-ACME-Inc-Invoice-Bike-Jane-Jane-John.pdf');
+      // Jane is part of the selected group, so only the group is named
+      expect(review.who).to.eql('Jane John');
+      expect(review.name).to.eql('20260301-ACME-Inc-Invoice-Bike-Jane-John.pdf');
 
       review = refreshReview({
         review: {
@@ -239,6 +244,146 @@ describe('ai-processing models', () => {
       });
 
       expect(review.name).to.eql('kept.pdf');
+    });
+  });
+
+  describe('sender tags', () => {
+    const senderSettings: AiProcessingSettings = {
+      ...settings,
+      senderTagPrefixes: ['Company: ', 'Authority: '],
+      requiredFields: ['sender'],
+    };
+    const senderTags = [
+      ...tags,
+      { id: 'tag_globex', name: 'Company: Globex', color: '#A0C4FF' },
+      { id: 'tag_town', name: 'Authority: Town hall', color: '#B5C7D3' },
+    ];
+    const context = { document: buildDocument(), settings: senderSettings, tags: senderTags };
+
+    test('the sender tag chosen by the AI fills the sender and the name', () => {
+      const review = createReview({
+        suggestion: buildSuggestion({ sender: 'ACME', senderTagId: 'tag_acme', tagIds: [] }),
+        ...context,
+      });
+
+      expect(getReviewSender({ review, ...context })).to.eql({ kind: 'tag', tagId: 'tag_acme' });
+      expect(review.sender).to.eql('ACME');
+      expect(review.name).to.eql('20260301-ACME-Invoice-Car-Jane.pdf');
+      expect(getMissingReviewFields({ review, ...context })).to.eql([]);
+    });
+
+    test('a sender tag added from the tag list becomes the sender, removing it clears the sender', () => {
+      let review = createReview({
+        suggestion: buildSuggestion({ sender: '', senderTagId: null, tagIds: [] }),
+        ...context,
+      });
+
+      expect(review.sender).to.eql('');
+      expect(getMissingReviewFields({ review, ...context })).to.eql(['sender']);
+
+      review = refreshReview({
+        review: toggleReviewTag({ review, tagId: 'tag_globex', isSelected: true }),
+        ...context,
+      });
+      expect(review.sender).to.eql('Globex');
+      expect(review.name).to.eql('20260301-Globex-Invoice-Car-Jane.pdf');
+
+      review = refreshReview({
+        review: toggleReviewTag({ review, tagId: 'tag_globex', isSelected: false }),
+        ...context,
+      });
+      expect(review.sender).to.eql('');
+    });
+
+    test('choosing a sender in the field deselects the other sender tags', () => {
+      const document = buildDocument({ tagIds: ['tag_acme'] });
+      let review = createReview({
+        suggestion: buildSuggestion({ senderTagId: 'tag_globex', tagIds: [] }),
+        ...context,
+        document,
+      });
+
+      // The sender of the AI wins over the sender tag the document already has
+      expect(review.sender).to.eql('Globex');
+
+      review = refreshReview({
+        review: setReviewSender({
+          review,
+          sender: { kind: 'tag', tagId: 'tag_town' },
+          settings: senderSettings,
+          tags: senderTags,
+        }),
+        ...context,
+        document,
+      });
+
+      expect(review.sender).to.eql('Town hall');
+      expect(review.selectedTagIds).not.to.include('tag_acme');
+      expect(review.selectedTagIds).not.to.include('tag_globex');
+      expect(buildApplyRequest({ review, ...context, document }).removeTagIds).to.eql(['tag_acme']);
+    });
+
+    test('a new sender from the AI or typed by hand is a new tag, with the first prefix when none is given', () => {
+      let review = createReview({
+        suggestion: buildSuggestion({
+          sender: 'Initech',
+          senderTagId: null,
+          tagIds: [],
+          newTags: [{ name: 'Company: Initech', description: '', color: '#A0C4FF' }],
+        }),
+        ...context,
+      });
+
+      expect(review.sender).to.eql('Initech');
+
+      review = refreshReview({
+        review: addNewSender({
+          review,
+          label: 'Tax office',
+          settings: senderSettings,
+          tags: senderTags,
+        }),
+        ...context,
+      });
+
+      expect(review.sender).to.eql('Tax office');
+      expect(review.newTags.map(({ name, isSelected }) => [name, isSelected])).to.eql([
+        ['Company: Initech', false],
+        ['Company: Tax office', true],
+      ]);
+
+      review = refreshReview({
+        review: addNewSender({
+          review,
+          label: 'authority: town hall',
+          settings: senderSettings,
+          tags: senderTags,
+        }),
+        ...context,
+      });
+
+      // An existing tag is reused instead of creating a second one
+      expect(getReviewSender({ review, ...context })).to.eql({ kind: 'tag', tagId: 'tag_town' });
+      expect(buildApplyRequest({ review, ...context }).newTags).to.eql([]);
+    });
+
+    test('without sender prefixes the sender stays free text', () => {
+      const review = refreshReview({
+        review: {
+          ...createReview({
+            suggestion: buildSuggestion(),
+            document: buildDocument(),
+            settings,
+            tags,
+          }),
+          sender: 'Somebody',
+        },
+        document: buildDocument(),
+        settings,
+        tags,
+      });
+
+      expect(review.sender).to.eql('Somebody');
     });
   });
 
@@ -427,18 +572,28 @@ describe('ai-processing models', () => {
       ]);
     });
 
-    test('top values are limited with a hint about the rest', () => {
-      expect(
-        formatTopValues({
-          counts: [
-            ['a', 3],
-            ['b', 2],
-            ['c', 1],
-          ],
-          top: 2,
-          moreLabel: (count) => `+ ${count} more`,
-        }),
-      ).to.eql('a 3 · b 2 · + 1 more');
+    test('top values are limited with the number of the rest, expanded they are all shown', () => {
+      const counts: [string, number][] = [
+        ['a', 3],
+        ['b', 2],
+        ['c', 1],
+      ];
+
+      expect(getTopValues({ counts, top: 2 })).to.eql({
+        text: 'a 3 · b 2',
+        hiddenCount: 1,
+        canCollapse: false,
+      });
+      expect(getTopValues({ counts, top: 2, isExpanded: true })).to.eql({
+        text: 'a 3 · b 2 · c 1',
+        hiddenCount: 0,
+        canCollapse: true,
+      });
+      expect(getTopValues({ counts: counts.slice(0, 2), top: 2, isExpanded: true })).to.eql({
+        text: 'a 3 · b 2',
+        hiddenCount: 0,
+        canCollapse: false,
+      });
     });
   });
 

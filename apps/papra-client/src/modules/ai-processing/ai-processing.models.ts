@@ -31,6 +31,29 @@ export function isWhoTag({ name, settings }: { name: string; settings: AiProcess
   return settings.whoTagPrefixes.some((prefix) => startsWithPrefix({ name, prefix }));
 }
 
+export function getSenderTagPrefixes({ settings }: { settings: AiProcessingSettings }) {
+  return settings.senderTagPrefixes ?? [];
+}
+
+export function isSenderTag({ name, settings }: { name: string; settings: AiProcessingSettings }) {
+  return getSenderTagPrefixes({ settings }).some((prefix) => startsWithPrefix({ name, prefix }));
+}
+
+// "Company: ACME" -> "ACME"
+export function getSenderLabel({
+  name,
+  settings,
+}: {
+  name: string;
+  settings: AiProcessingSettings;
+}) {
+  const prefix = getSenderTagPrefixes({ settings }).find((p) =>
+    startsWithPrefix({ name, prefix: p }),
+  );
+
+  return (prefix ? name.slice(prefix.length) : name).trim();
+}
+
 export function isIgnoredTag({ name, settings }: { name: string; settings: AiProcessingSettings }) {
   return settings.ignoredTagPrefixes.some((prefix) => startsWithPrefix({ name, prefix }));
 }
@@ -215,8 +238,160 @@ function getSelectedWhoText({
     ...review.selectedTagIds.map((id) => tags.find((tag) => tag.id === id)?.name ?? ''),
     ...review.newTags.filter(({ isSelected }) => isSelected).map(({ name }) => name),
   ].filter((name) => name && isWhoTag({ name, settings }));
+  const parts = names.map((tagName) => getWhoNamePart({ tagName, settings }));
+  const wordsOf = (part: string) => new Set(part.toLowerCase().split(' ').filter(Boolean));
 
-  return names.map((tagName) => getWhoNamePart({ tagName, settings })).join(' ');
+  // A person also named in a selected group is left out: "Jane" and "Jane John" give "Jane John"
+  return parts
+    .filter((part) => {
+      const words = wordsOf(part);
+
+      return !parts.some((other) => {
+        const otherWords = wordsOf(other);
+
+        return otherWords.size > words.size && [...words].every((word) => otherWords.has(word));
+      });
+    })
+    .filter((part, index, all) => all.indexOf(part) === index)
+    .join(' ');
+}
+
+export type AiProcessingReviewSender =
+  | { kind: 'none' }
+  | { kind: 'tag'; tagId: string }
+  | { kind: 'new'; name: string };
+
+// With sender tag prefixes, the sender is the sender tag selected last (existing tags first,
+// then new ones): a sender tag added by hand or chosen by the AI wins over older ones.
+export function getReviewSender({
+  review,
+  settings,
+  tags,
+}: { review: AiProcessingReview } & Omit<ReviewContext, 'document'>): AiProcessingReviewSender {
+  const newSender = review.newTags
+    .filter(({ isSelected, name }) => isSelected && isSenderTag({ name, settings }))
+    .at(-1);
+
+  if (newSender) {
+    return { kind: 'new', name: newSender.name };
+  }
+
+  const tagId = review.selectedTagIds
+    .filter((id) => {
+      const tag = tags.find((candidate) => candidate.id === id);
+
+      return tag ? isSenderTag({ name: tag.name, settings }) : false;
+    })
+    .at(-1);
+
+  return tagId ? { kind: 'tag', tagId } : { kind: 'none' };
+}
+
+function getReviewSenderText({
+  review,
+  settings,
+  tags,
+}: { review: AiProcessingReview } & Omit<ReviewContext, 'document'>) {
+  if (getSenderTagPrefixes({ settings }).length === 0) {
+    return review.sender;
+  }
+
+  const sender = getReviewSender({ review, settings, tags });
+
+  if (sender.kind === 'none') {
+    return '';
+  }
+
+  const name =
+    sender.kind === 'new' ? sender.name : (tags.find(({ id }) => id === sender.tagId)?.name ?? '');
+
+  return getSenderLabel({ name, settings });
+}
+
+// Choosing a sender in the sender field: other sender tags are deselected
+export function setReviewSender({
+  review,
+  sender,
+  settings,
+  tags,
+}: { review: AiProcessingReview; sender: AiProcessingReviewSender } & Omit<
+  ReviewContext,
+  'document'
+>): AiProcessingReview {
+  const isSenderTagId = (id: string) => {
+    const tag = tags.find((candidate) => candidate.id === id);
+
+    return tag ? isSenderTag({ name: tag.name, settings }) : false;
+  };
+  const selectedTagIds = review.selectedTagIds.filter((id) => !isSenderTagId(id));
+  const newTags = review.newTags.map((tag) =>
+    isSenderTag({ name: tag.name, settings })
+      ? { ...tag, isSelected: sender.kind === 'new' && tag.name === sender.name }
+      : tag,
+  );
+
+  if (sender.kind === 'tag') {
+    return {
+      ...review,
+      tagIds: review.tagIds.includes(sender.tagId)
+        ? review.tagIds
+        : [...review.tagIds, sender.tagId],
+      selectedTagIds: [...selectedTagIds, sender.tagId],
+      newTags,
+    };
+  }
+
+  if (sender.kind === 'new' && !newTags.some(({ name }) => name === sender.name)) {
+    newTags.push({
+      name: sender.name,
+      description: '',
+      color: getColorForNewTag({ name: sender.name, tags }),
+      isSelected: true,
+    });
+  }
+
+  return { ...review, selectedTagIds, newTags };
+}
+
+// A new sender typed by hand: "ACME" gets the first sender prefix, "Authority: Town hall" keeps its own
+export function addNewSender({
+  review,
+  label,
+  settings,
+  tags,
+}: { review: AiProcessingReview; label: string } & Omit<
+  ReviewContext,
+  'document'
+>): AiProcessingReview {
+  const cleanedLabel = label.replace(/\s+/g, ' ').trim();
+  const prefixes = getSenderTagPrefixes({ settings });
+
+  if (!cleanedLabel || prefixes.length === 0) {
+    return review;
+  }
+
+  const prefix =
+    prefixes.find((p) => startsWithPrefix({ name: cleanedLabel, prefix: p })) ?? prefixes[0] ?? '';
+  const senderLabel = getSenderLabel({ name: cleanedLabel, settings });
+
+  if (!senderLabel) {
+    return review;
+  }
+
+  const name = `${prefix}${senderLabel}`;
+  const existingTag = tags.find((tag) => tag.name.toLowerCase() === name.toLowerCase());
+  const existingNewTag = review.newTags.find(
+    (tag) => tag.name.toLowerCase() === name.toLowerCase(),
+  );
+
+  return setReviewSender({
+    review,
+    sender: existingTag
+      ? { kind: 'tag', tagId: existingTag.id }
+      : { kind: 'new', name: existingNewTag?.name ?? name },
+    settings,
+    tags,
+  });
 }
 
 // Who and name follow the other fields until they are edited by hand
@@ -227,6 +402,7 @@ export function refreshReview({
   tags,
 }: { review: AiProcessingReview } & ReviewContext): AiProcessingReview {
   const who = review.isWhoEdited ? review.who : getSelectedWhoText({ review, settings, tags });
+  const sender = getReviewSenderText({ review, settings, tags });
   const name = review.isNameEdited
     ? review.name
     : (buildDocumentName({
@@ -234,14 +410,14 @@ export function refreshReview({
         currentName: document.name,
         values: {
           date: review.date || null,
-          sender: review.sender,
+          sender,
           type: getReviewTypeName({ review, settings, tags }),
           subject: review.subject,
           who,
         },
       }) ?? document.name);
 
-  return { ...review, who, name };
+  return { ...review, sender, who, name };
 }
 
 export function createReview({
@@ -258,6 +434,7 @@ export function createReview({
   const suggestedTagIds = [
     ...suggestion.tagIds,
     ...(suggestion.whoTagId ? [suggestion.whoTagId] : []),
+    ...(suggestion.senderTagId ? [suggestion.senderTagId] : []),
   ].filter((id) => {
     const tag = tagsById.get(id);
 
@@ -346,7 +523,10 @@ export function getMissingReviewFields({
   const presentFields: Record<AiProcessingField, boolean> = {
     date: Boolean(review.date),
     type: !settings.typeTagPrefix || review.type.kind !== 'none',
-    sender: Boolean(review.sender.trim()),
+    sender:
+      getSenderTagPrefixes({ settings }).length > 0
+        ? getReviewSender({ review, settings, tags }).kind !== 'none'
+        : Boolean(review.sender.trim()),
     subject: Boolean(review.subject.trim()),
     who: settings.whoTagPrefixes.length === 0 || hasWhoTag,
     name: Boolean(review.name.trim()),
@@ -419,22 +599,23 @@ export function countValues(values: string[]) {
   return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 }
 
-export function formatTopValues({
+// The first values of an overview line; the rest is counted until the line is expanded
+export function getTopValues({
   counts,
   top = AI_PROCESSING_OVERVIEW_TOP,
-  moreLabel,
+  isExpanded = false,
 }: {
   counts: [string, number][];
   top?: number;
-  moreLabel: (count: number) => string;
+  isExpanded?: boolean;
 }) {
-  const parts = counts.slice(0, top).map(([value, count]) => `${value} ${count}`);
+  const shown = isExpanded ? counts : counts.slice(0, top);
 
-  if (counts.length > top) {
-    parts.push(moreLabel(counts.length - top));
-  }
-
-  return parts.join(' · ');
+  return {
+    text: shown.map(([value, count]) => `${value} ${count}`).join(' · '),
+    hiddenCount: counts.length - shown.length,
+    canCollapse: isExpanded && counts.length > top,
+  };
 }
 
 export function computeOverview({

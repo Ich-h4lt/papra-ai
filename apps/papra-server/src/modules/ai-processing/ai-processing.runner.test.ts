@@ -151,6 +151,7 @@ describe('ai-processing runner', () => {
       date: '2026-03-01',
       dateIsMonthOnly: false,
       sender: 'ACME',
+      senderTagId: null,
       type: 'Invoice',
       typeTagId: null,
       subject: 'Electricity',

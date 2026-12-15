@@ -114,10 +114,11 @@ Test a small set of representative documents before processing your entire archi
 - **Prompt:** instructions for the AI, in any language. The answer format, the existing types, people and tags are added automatically. "Restore default" brings back the built-in prompt.
 - **Name template:** how the new document name is built, with the placeholders `{date}`, `{sender}`, `{type}`, `{subject}` and `{who}`, e.g. `{date}-{sender}-{type}-{subject}-{who}` → `20260301-ACME-Invoice-Car-Jane.pdf`. The date is written as `YYYYMMDD`, the file extension is kept. Empty: names are not changed.
 - **Type tag prefix:** tags starting with this prefix are document types, e.g. `Type:` for `Type: Invoice`. A document gets exactly one type. Empty: no type field.
-- **Person and group tag prefixes:** e.g. `Person:, Group:`. The AI picks who the document concerns from these tags. Empty: no "who" field.
+- **Person and group tag prefixes:** e.g. `Person:, Group:`. The AI picks who the document concerns from these tags. "Who" follows the selected person and group tags until you edit it; a person who is also part of a selected group is left out, so `Person: Jane` and `Group: Jane and John` give `Jane John`. Empty: no "who" field.
+- **Sender tag prefixes:** e.g. `Company:, Authority:`. The AI picks the sender from the existing tags with these prefixes, like it picks the type, and the "Sender" field shows that tag. If none fits, it suggests a new one with one of the prefixes (only when new tags are allowed, otherwise the sender stays empty). A sender tag you select or add by hand becomes the sender; `{sender}` in the name is the tag name without prefix. Empty: the sender is free text.
 - **Ignored tag prefixes:** e.g. `Status:`. The AI neither sees nor suggests these tags.
 - **Summary in the notes:** appends the AI's summary to the notes of the document when applying.
-- **New tags:** allows the AI to suggest up to three new regular tags per document and, if necessary, an additional document type tag. New tags are only created when you apply the suggestion.
+- **New tags:** allows the AI to suggest up to three new regular tags per document and, if necessary, an additional document type tag and sender tag. New tags are only created when you apply the suggestion.
 - **Required fields:** a suggestion can only be applied when these fields are filled (date, type, sender, subject, who, new name).
 - **Take over reviewed documents:** once, when you switch from an earlier workflow that marked reviewed documents with a tag: all documents with that tag are marked as reviewed. The tag itself stays.
 
@@ -146,6 +147,7 @@ The following example provides a starting point for a consistent naming and tagg
 | Name template | `{date}-{sender}-{type}-{subject}-{who}` |
 | Type tag prefix | `Type: ` |
 | Person and group tag prefixes | `Person: `, `Group: ` |
+| Sender tag prefixes | `Company: `, `Authority: ` |
 | Ignored tag prefixes | `Status: ` |
 | Required fields | Date, sender, type, new name |
 | Summary in the notes | Enabled |
@@ -158,6 +160,7 @@ Create a few existing tags before processing your documents, for example:
 - `Type: Notice`
 - `Person: Jane`
 - `Group: Family`
+- `Company: ACME`
 - `Insurance`
 - `Household`
 - `Taxes`
@@ -194,7 +197,7 @@ The summary is only written to the document when the suggestion is applied.
 - Each document shows its status: *No suggestion*, *Queued*, *Running*, *Ready to review*, *Failed* (with the reason), *Cancelled*, *Applied*, *Dismissed*.
 - **Review:** date, type, sender, subject, who, the new name (follows the fields until you edit it), the summary and the tags (existing, suggested and new). Missing required fields are highlighted and block applying.
 - **Apply** one document, or **Apply selected** for all complete suggestions; incomplete ones are skipped and stay. **Dismiss** throws a suggestion away.
-- An overview above the list counts the suggestions (ready, failed, running), the senders, types and the most frequent tags.
+- An overview above the list counts the suggestions (ready, failed, running), the senders, types and the most frequent tags. Long lines show the first five values; "+ N more" expands the full list.
 
 ### Background processing and restarts
 

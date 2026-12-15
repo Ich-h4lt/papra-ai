@@ -47,6 +47,7 @@ describe('ai-processing models', () => {
         nameTemplate: null,
         typeTagPrefix: null,
         whoTagPrefixes: [],
+        senderTagPrefixes: [],
         ignoredTagPrefixes: [],
         summaryToNotes: false,
         requiredFields: [],
@@ -115,6 +116,106 @@ describe('ai-processing models', () => {
     });
   });
 
+  describe('sender tags', () => {
+    const senderSettings = { ...houseSettings, senderTagPrefixes: ['Company: ', 'Authority: '] };
+    const senderTags = [
+      ...tags,
+      { id: 'tag_tax_office', name: 'Authority: Tax office', color: '#B5C7D3', description: null },
+    ];
+
+    test('the prompt lists the senders and how to name a new one', () => {
+      const prompt = buildAiProcessingSystemPrompt({
+        settings: { ...senderSettings, prompt: 'Rules.' },
+        tags: senderTags,
+      });
+
+      expect(prompt).to.contain(
+        [
+          'Senders (for sender): Company: ACME, Authority: Tax office',
+          'For sender, use one name from the list of senders, exactly as written. If none fits, a new name that starts with one of the prefixes "Company:", "Authority:".',
+        ].join('\n'),
+      );
+
+      const withoutNewTags = buildAiProcessingSystemPrompt({
+        settings: { ...senderSettings, prompt: 'Rules.', canCreateNewTags: false },
+        tags: [],
+      });
+
+      expect(withoutNewTags).to.contain(
+        'Senders (for sender): (none yet)\nFor sender, use one name from the list of senders, exactly as written. If none fits: "".',
+      );
+    });
+
+    test('an existing sender tag is found with or without prefix and gives the sender of the name', () => {
+      for (const answer of ['Company: ACME', 'acme', 'ACME ']) {
+        const suggestion = cleanAiProcessingResponse({
+          response: { sender: answer, type: 'Invoice', tags: [], newTags: [] },
+          tags: senderTags,
+          settings: senderSettings,
+          documentName: 'a.pdf',
+          now,
+        });
+
+        expect(suggestion.senderTagId).to.eql('tag_acme');
+        expect(suggestion.sender).to.eql('ACME');
+        expect(suggestion.tagIds).to.eql(['tag_acme']);
+        expect(suggestion.newTags).to.eql([]);
+      }
+    });
+
+    test('an unknown sender becomes one new sender tag, with the prefix of the answer or the first prefix', () => {
+      const withPrefix = cleanAiProcessingResponse({
+        response: {
+          sender: 'Authority: Town hall',
+          tags: [],
+          newTags: [
+            { name: 'Company: Globex', description: '' },
+            { name: 'Car', description: '' },
+          ],
+        },
+        tags: senderTags,
+        settings: senderSettings,
+        documentName: 'a.pdf',
+        now,
+      });
+
+      expect(withPrefix.senderTagId).to.eql(null);
+      expect(withPrefix.sender).to.eql('Town hall');
+      // Sender tags among the new tags are skipped, the sender field gives the one sender
+      expect(withPrefix.newTags).to.eql([
+        { name: 'Authority: Town hall', description: '', color: '#B5C7D3' },
+        { name: 'Car', description: '', color: '#CCCCCC' },
+      ]);
+
+      const withoutPrefix = cleanAiProcessingResponse({
+        response: { sender: 'Globex', tags: [], newTags: [] },
+        tags: senderTags,
+        settings: senderSettings,
+        documentName: 'a.pdf',
+        now,
+      });
+
+      expect(withoutPrefix.sender).to.eql('Globex');
+      expect(withoutPrefix.newTags).to.eql([
+        { name: 'Company: Globex', description: '', color: '#A0C4FF' },
+      ]);
+    });
+
+    test('without permission to create tags, an unknown sender stays empty', () => {
+      const suggestion = cleanAiProcessingResponse({
+        response: { sender: 'Globex', tags: [], newTags: [] },
+        tags: senderTags,
+        settings: { ...senderSettings, canCreateNewTags: false },
+        documentName: 'a.pdf',
+        now,
+      });
+
+      expect(suggestion.sender).to.eql('');
+      expect(suggestion.senderTagId).to.eql(null);
+      expect(suggestion.newTags).to.eql([]);
+    });
+  });
+
   describe('buildAiProcessingUserPrompt', () => {
     test('the document text is cut to the configured length', () => {
       expect(
@@ -161,6 +262,7 @@ describe('ai-processing models', () => {
         date: '2026-03-01',
         dateIsMonthOnly: true,
         sender: 'ACME',
+        senderTagId: null,
         type: 'Invoice',
         typeTagId: 'tag_invoice',
         subject: 'Electricity 2025',
@@ -245,6 +347,7 @@ describe('ai-processing models', () => {
         date: null,
         dateIsMonthOnly: false,
         sender: '',
+        senderTagId: null,
         type: '',
         typeTagId: null,
         subject: '',

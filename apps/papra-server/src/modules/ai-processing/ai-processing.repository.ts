@@ -84,6 +84,7 @@ async function saveOrganizationSettings({
     nameTemplate?: string | null;
     typeTagPrefix?: string | null;
     whoTagPrefixes?: string[] | null;
+    senderTagPrefixes?: string[] | null;
     ignoredTagPrefixes?: string[] | null;
     summaryToNotes?: boolean | null;
     requiredFields?: AiProcessingField[] | null;

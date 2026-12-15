@@ -41,6 +41,7 @@ export const DEFAULT_AI_PROCESSING_SETTINGS: Omit<
   nameTemplate: null,
   typeTagPrefix: null,
   whoTagPrefixes: [],
+  senderTagPrefixes: [],
   ignoredTagPrefixes: [],
   summaryToNotes: false,
   requiredFields: [],
@@ -55,6 +56,7 @@ export function resolveAiProcessingSettings({
     nameTemplate: string | null;
     typeTagPrefix: string | null;
     whoTagPrefixes: string[] | null;
+    senderTagPrefixes?: string[] | null;
     ignoredTagPrefixes: string[] | null;
     summaryToNotes: boolean | null;
     requiredFields: AiProcessingField[] | null;
@@ -69,6 +71,8 @@ export function resolveAiProcessingSettings({
     nameTemplate: rawSettings?.nameTemplate?.trim() || DEFAULT_AI_PROCESSING_SETTINGS.nameTemplate,
     typeTagPrefix: rawSettings?.typeTagPrefix || DEFAULT_AI_PROCESSING_SETTINGS.typeTagPrefix,
     whoTagPrefixes: rawSettings?.whoTagPrefixes ?? DEFAULT_AI_PROCESSING_SETTINGS.whoTagPrefixes,
+    senderTagPrefixes:
+      rawSettings?.senderTagPrefixes ?? DEFAULT_AI_PROCESSING_SETTINGS.senderTagPrefixes,
     ignoredTagPrefixes:
       rawSettings?.ignoredTagPrefixes ?? DEFAULT_AI_PROCESSING_SETTINGS.ignoredTagPrefixes,
     summaryToNotes: rawSettings?.summaryToNotes ?? DEFAULT_AI_PROCESSING_SETTINGS.summaryToNotes,
@@ -97,6 +101,25 @@ export function isTypeTag({ name, settings }: { name: string; settings: AiProces
 
 export function isWhoTag({ name, settings }: { name: string; settings: AiProcessingSettings }) {
   return hasAnyPrefix({ name, prefixes: settings.whoTagPrefixes });
+}
+
+export function isSenderTag({ name, settings }: { name: string; settings: AiProcessingSettings }) {
+  return hasAnyPrefix({ name, prefixes: settings.senderTagPrefixes });
+}
+
+// "Company: ACME" -> "ACME"
+export function getSenderNamePart({
+  tagName,
+  settings,
+}: {
+  tagName: string;
+  settings: AiProcessingSettings;
+}) {
+  const prefix = settings.senderTagPrefixes.find((p) =>
+    startsWithPrefix({ name: tagName, prefix: p }),
+  );
+
+  return (prefix ? tagName.slice(prefix.length) : tagName).trim();
 }
 
 export function isIgnoredTag({ name, settings }: { name: string; settings: AiProcessingSettings }) {
@@ -144,6 +167,10 @@ export function buildAiProcessingSystemPrompt({
     tag.name.slice(typePrefix.length).trim(),
   );
   const whoTags = suggestableTags.filter((tag) => isWhoTag({ name: tag.name, settings }));
+  const senderTags = suggestableTags.filter((tag) => isSenderTag({ name: tag.name, settings }));
+  const senderPrefixes = settings.senderTagPrefixes
+    .map((prefix) => `"${prefix.trim()}"`)
+    .join(', ');
 
   return [
     settings.prompt.trim(),
@@ -156,6 +183,15 @@ export function buildAiProcessingSystemPrompt({
       ? [
           '',
           `People and groups (for who): ${whoTags.length > 0 ? whoTags.map((tag) => tag.name).join(', ') : '(none yet)'}`,
+        ]
+      : []),
+    ...(settings.senderTagPrefixes.length > 0
+      ? [
+          '',
+          `Senders (for sender): ${senderTags.length > 0 ? senderTags.map((tag) => tag.name).join(', ') : '(none yet)'}`,
+          settings.canCreateNewTags
+            ? `For sender, use one name from the list of senders, exactly as written. If none fits, a new name that starts with one of the prefixes ${senderPrefixes}.`
+            : 'For sender, use one name from the list of senders, exactly as written. If none fits: "".',
         ]
       : []),
     '',
@@ -363,6 +399,53 @@ export function cleanAiProcessingResponse({
     }
   }
 
+  // Sender: with sender prefixes exactly one sender tag, an existing one or a new one
+  let sender = cleanText({
+    value: response.sender,
+    maxLength:
+      settings.senderTagPrefixes.length > 0 ? TAG_NAME_MAX_LENGTH : AI_PROCESSING_MAX_SENDER_LENGTH,
+  });
+  let senderTagId: string | null = null;
+
+  if (settings.senderTagPrefixes.length > 0) {
+    const senderNamePart = getSenderNamePart({ tagName: sender, settings }).toLowerCase();
+    const senderTag = suggestableTags.find(
+      (tag) =>
+        isSenderTag({ name: tag.name, settings }) &&
+        (tag.name.toLowerCase() === sender.toLowerCase() ||
+          getSenderNamePart({ tagName: tag.name, settings }).toLowerCase() === senderNamePart),
+    );
+
+    if (senderTag) {
+      senderTagId = senderTag.id;
+      addTag(senderTag);
+      sender = getSenderNamePart({ tagName: senderTag.name, settings });
+    } else if (senderNamePart && settings.canCreateNewTags) {
+      const prefix =
+        settings.senderTagPrefixes.find((p) => startsWithPrefix({ name: sender, prefix: p })) ??
+        settings.senderTagPrefixes[0] ??
+        '';
+      const label = getSenderNamePart({ tagName: sender, settings }).slice(
+        0,
+        AI_PROCESSING_MAX_SENDER_LENGTH,
+      );
+      const fullName = `${prefix}${label}`;
+
+      if (fullName.length <= TAG_NAME_MAX_LENGTH) {
+        newTags.push({
+          name: fullName,
+          description: '',
+          color: getColorForNewTag({ name: fullName, tags }),
+        });
+        sender = label;
+      } else {
+        sender = '';
+      }
+    } else {
+      sender = '';
+    }
+  }
+
   if (settings.canCreateNewTags) {
     const suggestedNewTags = Array.isArray(response.newTags) ? response.newTags.slice(0, 10) : [];
     let newTagsCount = 0;
@@ -374,7 +457,12 @@ export function cleanAiProcessingResponse({
         continue;
       }
 
-      if (isIgnoredTag({ name, settings }) || isTypeTag({ name, settings })) {
+      // Types and senders come from their own fields
+      if (
+        isIgnoredTag({ name, settings }) ||
+        isTypeTag({ name, settings }) ||
+        isSenderTag({ name, settings })
+      ) {
         continue;
       }
 
@@ -403,7 +491,6 @@ export function cleanAiProcessingResponse({
   }
 
   const date = parseSuggestedDate({ value: response.date, now });
-  const sender = cleanText({ value: response.sender, maxLength: AI_PROCESSING_MAX_SENDER_LENGTH });
   const subject = cleanText({
     value: response.subject,
     maxLength: AI_PROCESSING_MAX_SUBJECT_LENGTH,
@@ -413,6 +500,7 @@ export function cleanAiProcessingResponse({
     date,
     dateIsMonthOnly: response.dateIsMonthOnly === true && Boolean(date?.endsWith('-01')),
     sender,
+    senderTagId,
     type,
     typeTagId,
     subject,
