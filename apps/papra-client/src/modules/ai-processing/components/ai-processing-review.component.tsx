@@ -17,12 +17,17 @@ import {
   DOCUMENT_NOTES_MAX_LENGTH,
 } from '../ai-processing.constants';
 import {
+  addNewSender,
   addNewType,
   getMissingReviewFields,
+  getReviewSender,
+  getSenderTagPrefixes,
   getTypeLabel,
   isIgnoredTag,
+  isSenderTag,
   isTypeTag,
   refreshReview,
+  setReviewSender,
   toggleReviewNewTag,
   toggleReviewTag,
   toIsoDate,
@@ -131,6 +136,7 @@ export const AiProcessingReviewForm: Component<{
 }> = (props) => {
   const { t, formatDate } = useI18n();
   const [getNewTypeLabel, setNewTypeLabel] = createSignal<string | null>(null);
+  const [getNewSenderLabel, setNewSenderLabel] = createSignal<string | null>(null);
 
   const context = () => ({ document: props.document, settings: props.settings, tags: props.tags });
   const update = (patch: Partial<AiProcessingReview>) =>
@@ -224,6 +230,92 @@ export const AiProcessingReviewForm: Component<{
     );
     setNewTypeLabel(null);
   };
+
+  const hasSenderTags = () => getSenderTagPrefixes({ settings: props.settings }).length > 0;
+
+  const getSenderTags = () =>
+    props.tags
+      .filter(({ name }) => isSenderTag({ name, settings: props.settings }))
+      .toSorted((a, b) => a.name.localeCompare(b.name));
+
+  const getNewSenderNames = () =>
+    props.review.newTags
+      .filter(({ name }) => isSenderTag({ name, settings: props.settings }))
+      .map(({ name }) => name);
+
+  const getSenderValue = () => {
+    const sender = getReviewSender({
+      review: props.review,
+      settings: props.settings,
+      tags: props.tags,
+    });
+
+    return sender.kind === 'none'
+      ? ''
+      : sender.kind === 'tag'
+        ? `tag:${sender.tagId}`
+        : `new:${sender.name}`;
+  };
+
+  const onSenderChange = (value: string) => {
+    if (value === '+new') {
+      setNewSenderLabel('');
+      return;
+    }
+
+    replace(
+      setReviewSender({
+        review: props.review,
+        sender: !value
+          ? { kind: 'none' }
+          : value.startsWith('tag:')
+            ? { kind: 'tag', tagId: value.slice(4) }
+            : { kind: 'new', name: value.slice(4) },
+        settings: props.settings,
+        tags: props.tags,
+      }),
+    );
+  };
+
+  const confirmNewSender = () => {
+    replace(
+      addNewSender({
+        review: props.review,
+        label: getNewSenderLabel() ?? '',
+        settings: props.settings,
+        tags: props.tags,
+      }),
+    );
+    setNewSenderLabel(null);
+  };
+
+  // A sender tag selected by hand becomes the sender, like a choice in the sender field
+  const selectTag = (tagId: string, isSelected: boolean) => {
+    const tag = tagById(tagId);
+
+    replace(
+      isSelected && tag && isSenderTag({ name: tag.name, settings: props.settings })
+        ? setReviewSender({
+            review: props.review,
+            sender: { kind: 'tag', tagId },
+            settings: props.settings,
+            tags: props.tags,
+          })
+        : toggleReviewTag({ review: props.review, tagId, isSelected }),
+    );
+  };
+
+  const selectNewTag = (name: string, isSelected: boolean) =>
+    replace(
+      isSelected && isSenderTag({ name, settings: props.settings })
+        ? setReviewSender({
+            review: props.review,
+            sender: { kind: 'new', name },
+            settings: props.settings,
+            tags: props.tags,
+          })
+        : toggleReviewNewTag({ review: props.review, name, isSelected }),
+    );
 
   const getAddableTags = () =>
     props.tags
@@ -319,13 +411,66 @@ export const AiProcessingReviewForm: Component<{
           label={t('ai-processing.fields.sender')}
           for={id('sender')}
           isMissing={isMissing('sender')}
+          hint={hasSenderTags() ? t('ai-processing.review.sender.hint') : null}
         >
-          <input
-            id={id('sender')}
-            class={aiProcessingInputClass}
-            value={props.review.sender}
-            onInput={(event) => update({ sender: event.currentTarget.value })}
-          />
+          <Show
+            when={hasSenderTags()}
+            fallback={
+              <input
+                id={id('sender')}
+                class={aiProcessingInputClass}
+                value={props.review.sender}
+                onInput={(event) => update({ sender: event.currentTarget.value })}
+              />
+            }
+          >
+            <Show
+              when={getNewSenderLabel() === null}
+              fallback={
+                <div class="flex gap-2">
+                  <input
+                    id={id('sender')}
+                    class={aiProcessingInputClass}
+                    placeholder={t('ai-processing.review.sender.new-placeholder')}
+                    value={getNewSenderLabel() ?? ''}
+                    onInput={(event) => setNewSenderLabel(event.currentTarget.value)}
+                    onKeyDown={(event) => event.key === 'Enter' && confirmNewSender()}
+                  />
+                  <Button size="sm" class="h-9" onClick={confirmNewSender}>
+                    {t('ai-processing.review.type.new-confirm')}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    class="h-9"
+                    onClick={() => setNewSenderLabel(null)}
+                  >
+                    {t('ai-processing.review.cancel')}
+                  </Button>
+                </div>
+              }
+            >
+              <select
+                id={id('sender')}
+                class={aiProcessingInputClass}
+                value={getSenderValue()}
+                onChange={(event) => onSenderChange(event.currentTarget.value)}
+              >
+                <option value="">{t('ai-processing.review.sender.none')}</option>
+                <For each={getSenderTags()}>
+                  {(tag) => <option value={`tag:${tag.id}`}>{tag.name}</option>}
+                </For>
+                <For each={getNewSenderNames()}>
+                  {(name) => (
+                    <option value={`new:${name}`}>
+                      {t('ai-processing.review.sender.new-option', { sender: name })}
+                    </option>
+                  )}
+                </For>
+                <option value="+new">{t('ai-processing.review.sender.add')}</option>
+              </select>
+            </Show>
+          </Show>
         </ReviewField>
 
         <ReviewField
@@ -407,9 +552,7 @@ export const AiProcessingReviewForm: Component<{
                     description={getTag().description}
                     kind={documentTagIds().includes(tagId) ? 'existing' : 'suggested'}
                     isSelected={props.review.selectedTagIds.includes(tagId)}
-                    onToggle={(isSelected) =>
-                      replace(toggleReviewTag({ review: props.review, tagId, isSelected }))
-                    }
+                    onToggle={(isSelected) => selectTag(tagId, isSelected)}
                   />
                 )}
               </Show>
@@ -423,11 +566,7 @@ export const AiProcessingReviewForm: Component<{
                 description={newTag.description}
                 kind="new"
                 isSelected={newTag.isSelected}
-                onToggle={(isSelected) =>
-                  replace(
-                    toggleReviewNewTag({ review: props.review, name: newTag.name, isSelected }),
-                  )
-                }
+                onToggle={(isSelected) => selectNewTag(newTag.name, isSelected)}
               />
             )}
           </For>
@@ -441,7 +580,7 @@ export const AiProcessingReviewForm: Component<{
                 event.currentTarget.value = '';
 
                 if (tagId) {
-                  replace(toggleReviewTag({ review: props.review, tagId, isSelected: true }));
+                  selectTag(tagId, true);
                 }
               }}
             >

@@ -50,6 +50,7 @@ import {
   cleanAiProcessingResponse,
   filterModelNames,
   getMissingRequiredFields,
+  isSenderTag,
   isTypeTag,
   isWhoTag,
   resolveAiProcessingSettings,
@@ -696,8 +697,11 @@ export async function applyAiProcessingChanges({
       settings.whoTagPrefixes.length === 0 ||
       finalTagNames.some((name) => isWhoTag({ name, settings })),
     [AI_PROCESSING_FIELDS.NAME]: Boolean(finalName.trim()),
-    // Sender and subject are only part of the name, the client checks them
-    [AI_PROCESSING_FIELDS.SENDER]: true,
+    // Without sender tag prefixes the sender is only part of the name, the client checks it
+    [AI_PROCESSING_FIELDS.SENDER]:
+      settings.senderTagPrefixes.length === 0 ||
+      finalTagNames.some((name) => isSenderTag({ name, settings })),
+    // The subject is only part of the name, the client checks it
     [AI_PROCESSING_FIELDS.SUBJECT]: true,
   };
 

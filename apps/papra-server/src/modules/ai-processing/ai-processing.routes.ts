@@ -154,6 +154,9 @@ function setupUpdateSettingsRoute({ app, db, config }: RouteDefinitionContext) {
         whoTagPrefixes: v.optional(
           v.pipe(v.array(tagPrefixSchema), v.maxLength(AI_PROCESSING_MAX_PREFIXES)),
         ),
+        senderTagPrefixes: v.optional(
+          v.pipe(v.array(tagPrefixSchema), v.maxLength(AI_PROCESSING_MAX_PREFIXES)),
+        ),
         ignoredTagPrefixes: v.optional(
           v.pipe(v.array(tagPrefixSchema), v.maxLength(AI_PROCESSING_MAX_PREFIXES)),
         ),

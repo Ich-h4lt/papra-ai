@@ -1525,6 +1525,7 @@ export const translations: Partial<TranslationsDictionary> = {
   'ai-processing.overview.model': 'Modell',
   'ai-processing.overview.average-duration': ', ⌀ {{ seconds }} s',
   'ai-processing.overview.more': '+ {{ count }} weitere',
+  'ai-processing.overview.less': 'Weniger anzeigen',
   'ai-processing.overview.none': 'keine',
   'ai-processing.review.required': 'Pflichtfeld',
   'ai-processing.review.date.none': 'Die KI hat kein Datum gefunden',
@@ -1539,7 +1540,12 @@ export const translations: Partial<TranslationsDictionary> = {
   'ai-processing.review.type.new-confirm': 'Hinzufügen',
   'ai-processing.review.type.replaces': 'Ersetzt: {{ types }}',
   'ai-processing.review.who.hint':
-    'Folgt den gewählten Personen- und Gruppen-Tags; nur für den Namen',
+    'Folgt den gewählten Personen- und Gruppen-Tags, eine Person aus einer gewählten Gruppe fällt weg; nur für den Namen',
+  'ai-processing.review.sender.none': '(keiner)',
+  'ai-processing.review.sender.new-option': '{{ sender }} (neu)',
+  'ai-processing.review.sender.add': '+ Neuer Absender …',
+  'ai-processing.review.sender.new-placeholder': 'Neuer Absender, z. B. ACME',
+  'ai-processing.review.sender.hint': 'Folgt den gewählten Absender-Tags',
   'ai-processing.review.summary': 'Zusammenfassung (kommt unter die Notizen)',
   'ai-processing.review.summary.appended':
     'Das Dokument hat schon Notizen; die Zusammenfassung wird angehängt.',
@@ -1589,6 +1595,9 @@ export const translations: Partial<TranslationsDictionary> = {
   'ai-processing.settings.who-prefixes': 'Präfixe der Personen- und Gruppen-Tags',
   'ai-processing.settings.who-prefixes.description':
     'Durch Komma getrennt, z. B. „Person:, Gruppe:“. Leer: kein Feld Wer.',
+  'ai-processing.settings.sender-prefixes': 'Präfixe der Absender-Tags',
+  'ai-processing.settings.sender-prefixes.description':
+    'Durch Komma getrennt, z. B. „Firma:, Behörde:“. Die KI wählt den Absender aus diesen Tags. Leer: Absender als freier Text.',
   'ai-processing.settings.ignored-prefixes': 'Ausgeblendete Tag-Präfixe',
   'ai-processing.settings.ignored-prefixes.description':
     'Durch Komma getrennt. Diese Tags sieht die KI nicht und schlägt sie nicht vor, z. B. „Status:“.',
