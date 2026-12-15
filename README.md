@@ -27,6 +27,16 @@
   <a href="https://dashboard.papra.app">Managed instance</a> -->
 </p>
 
+> [!NOTE]
+> **This is papra-ai**, a fork of [Papra](https://github.com/papra-hq/papra). It follows Papra's releases and adds a few opt-in features and fixes on top:
+>
+> - **AI processing:** reviewed AI suggestions for date, name, type, tags and a summary, for many documents at once
+> - **Duplicate detection:** finds documents that are almost the same, e.g. a letter scanned twice
+> - **Database backups:** scheduled, verified backups of the SQLite database
+> - **Fixes** for [papra-hq/papra#1561](https://github.com/papra-hq/papra/issues/1561) (OIDC sign-in without a `name` claim) and [papra-hq/papra#1594](https://github.com/papra-hq/papra/issues/1594) (tagging rules with API keys)
+>
+> Image: `ghcr.io/ich-h4lt/papra-ai`. Documentation of the papra-ai features: [wiki](https://github.com/Ich-h4lt/papra-ai/wiki). Also see the [releases](https://github.com/Ich-h4lt/papra-ai/releases) and the [roadmap](https://github.com/Ich-h4lt/papra-ai/issues/14). Everything below is Papra's own README.
+
 ## Introduction
 
 **Papra** is a minimalistic document management and archiving platform. It is designed to be simple to use and accessible to everyone. Papra is a platform for long-term document storage and management, like a digital archive for your documents.
