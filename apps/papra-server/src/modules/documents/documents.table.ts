@@ -26,6 +26,8 @@ export const documentsTable = sqliteTable('documents', {
   content: text('content').notNull().default(''),
   documentDate: integer('document_date', { mode: 'timestamp_ms' }),
   notes: text('notes'),
+  // Number of pages of a PDF, null when unknown or not a PDF (papra-ai)
+  pageCount: integer('page_count'),
 
   fileEncryptionKeyWrapped: text('file_encryption_key_wrapped'), // The wrapped encryption key
   fileEncryptionKekVersion: text('file_encryption_kek_version'), // The key encryption key version used to encrypt the file encryption key

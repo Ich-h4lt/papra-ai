@@ -436,6 +436,11 @@ export const translations = {
   'documents.reprocess.rate-limited':
     'Your organization has reached the reprocessing limit. Please try again later.',
   'documents.reprocess.disabled': 'Document reprocessing is disabled on this server.',
+  'documents.reprocess-ocr.action': 'Re-read text (OCR)',
+  'documents.reprocess-ocr.confirm.title': 'Re-read the text with OCR?',
+  'documents.reprocess-ocr.confirm.description':
+    'Every page is read again with OCR, also when the PDF already has a text layer. The extracted text is replaced and the tagging rules are re-applied; the file itself stays unchanged. Manual changes to the content will be lost. This runs in the background and can take a few minutes for long documents.',
+  'documents.reprocess-ocr.confirm.submit': 'Re-read text',
   'documents.content.alert':
     'The content of the document is automatically extracted from the document on upload. It is only used for search and indexing purposes.',
   'documents.content.empty-placeholder':
@@ -444,6 +449,7 @@ export const translations = {
   'documents.info.name': 'Name',
   'documents.info.type': 'Type',
   'documents.info.size': 'Size',
+  'documents.info.page-count': 'Pages',
   'documents.info.created-at': 'Created',
   'documents.info.updated-at': 'Updated',
   'documents.info.never': 'Never',

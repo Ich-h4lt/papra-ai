@@ -18,6 +18,7 @@ export async function extractText({
   textContent: string | undefined;
   error?: Error;
   subExtractorsUsed: string[];
+  pageCount?: number;
 }> {
   const { config } = parseConfig({ rawConfig });
   const { extractor } = getExtractor({ mimeType });
@@ -38,7 +39,11 @@ export async function extractText({
   try {
     logger?.debug({ extractorName, mimeType }, 'Starting extraction');
     const startTime = Date.now();
-    const { content, subExtractorsUsed } = await extractor.extract({ arrayBuffer, config, logger });
+    const { content, subExtractorsUsed, pageCount } = await extractor.extract({
+      arrayBuffer,
+      config,
+      logger,
+    });
     const duration = Date.now() - startTime;
     const extractorType = [extractorName, ...(subExtractorsUsed ?? [])].join(':');
 
@@ -52,6 +57,7 @@ export async function extractText({
       extractorType,
       textContent: content,
       subExtractorsUsed: subExtractorsUsed ?? [],
+      pageCount,
     };
   } catch (error) {
     return {

@@ -32,10 +32,11 @@ export async function registerExtractDocumentFileContentTask({
       const tagsRepository = createTagsRepository({ db });
 
       // TODO: remove type cast
-      const { documentId, organizationId, ocrLanguages } = data as {
+      const { documentId, organizationId, ocrLanguages, forceOcr } = data as {
         documentId: string;
         organizationId: string;
         ocrLanguages: string[];
+        forceOcr?: boolean;
       };
 
       const extractDocumentText = buildExtractDocumentTextUsecase({
@@ -52,6 +53,7 @@ export async function registerExtractDocumentFileContentTask({
         tagsRepository,
         eventServices,
         extractDocumentText,
+        forceOcr: forceOcr === true,
       });
 
       if (!config.ai.isEnabled || !config.autoTagging.isEnabled) {

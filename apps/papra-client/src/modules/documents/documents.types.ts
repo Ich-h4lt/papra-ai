@@ -17,6 +17,8 @@ export type Document = {
   deletedBy?: string;
   content: string;
   notes?: string;
+  // Number of pages of a PDF, null when unknown (papra-ai)
+  pageCount?: number | null;
   tags: Tag[];
   customProperties?: DocumentCustomProperty[];
 };

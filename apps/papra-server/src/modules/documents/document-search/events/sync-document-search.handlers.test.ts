@@ -54,6 +54,7 @@ describe('sync-document-search event handlers', () => {
       registerSyncDocumentSearchEventHandlers({ eventServices, documentSearchServices });
 
       const document: Document = {
+        pageCount: null,
         id: 'doc-1',
         organizationId: 'organization-1',
         name: 'Test Document',
@@ -100,6 +101,7 @@ describe('sync-document-search event handlers', () => {
       registerSyncDocumentSearchEventHandlers({ eventServices, documentSearchServices });
 
       const document: Document = {
+        pageCount: null,
         id: 'doc-1',
         organizationId: 'organization-1',
         name: 'Updated Document',
@@ -258,6 +260,7 @@ describe('sync-document-search event handlers', () => {
       registerSyncDocumentSearchEventHandlers({ eventServices, documentSearchServices });
 
       const document: Document = {
+        pageCount: null,
         id: 'doc-1',
         organizationId: 'organization-1',
         name: 'Test Document',

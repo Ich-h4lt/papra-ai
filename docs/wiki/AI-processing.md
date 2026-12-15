@@ -289,7 +289,7 @@ If this happens:
 
 1. Check whether Papra has successfully extracted the document text.
 2. Check the scan quality and OCR configuration.
-3. Reprocess the document's content extraction if necessary.
+3. Reprocess the document's content extraction if necessary. If the PDF has an incomplete text layer, use **Re-read text (OCR)**, see [[Page count and OCR]].
 4. Request a new AI suggestion once usable text is available.
 
 Increasing the output token limit or switching to a more powerful model does not resolve missing input text.

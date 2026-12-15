@@ -10,6 +10,7 @@ This wiki documents what papra-ai adds. For everything else (installation, stora
 | --- | --- | --- |
 | **AI processing:** reviewed AI suggestions for date, name, type, tags and a summary, for many documents at once | 26.7.1-ai.3 | [[AI processing]] |
 | **Duplicate detection:** finds documents that are almost the same, e.g. a letter scanned twice | 26.7.1-ai.3 | [[Duplicate detection]] |
+| **Page count and OCR:** page count of PDFs, re-read the text of a PDF with OCR | 26.7.1-ai.4 | [[Page count and OCR]] |
 | **Database backups:** scheduled, verified backups of the SQLite database | 26.7.1-ai.2 | [[Database backups]] |
 | **Fixes:** sign-in with OIDC providers without a `name` claim, tagging rules with API keys | 26.7.1-ai.1 | [[Fixes to Papra]] |
 

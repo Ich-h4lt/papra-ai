@@ -30,6 +30,7 @@ import { aiCreditsMigration } from './list/0027-ai-credits.migration';
 import { aiProcessingMigration } from './list/0029-ai-processing.migration';
 import { duplicateDetectionMigration } from './list/0030-duplicate-detection.migration';
 import { aiProcessingSenderTagPrefixesMigration } from './list/0031-ai-processing-sender-tag-prefixes.migration';
+import { documentsPageCountMigration } from './list/0032-documents-page-count.migration';
 import { pendingOrganizationInvitationsUniqueMigration } from './list/0028-pending-organization-invitations-unique.migration';
 
 export const migrations: Migration[] = [
@@ -64,4 +65,5 @@ export const migrations: Migration[] = [
   aiProcessingMigration,
   duplicateDetectionMigration,
   aiProcessingSenderTagPrefixesMigration,
+  documentsPageCountMigration,
 ];

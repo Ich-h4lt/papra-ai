@@ -36,6 +36,7 @@ export function createDocumentsRepository({ db }: { db: Database }) {
       getAllOrganizationUndeletedDocumentsIterator,
       updateDocument,
       updateDocumentStorageKey,
+      updateDocumentPageCount,
       getGlobalDocumentsStats,
       areAllDocumentsInOrganization,
     },
@@ -480,6 +481,26 @@ async function updateDocument({
   }
 
   return { document };
+}
+
+// Metadata of the file, not a change by a user: no event is emitted for it
+async function updateDocumentPageCount({
+  documentId,
+  organizationId,
+  pageCount,
+  db,
+}: {
+  documentId: string;
+  organizationId: string;
+  pageCount: number | null;
+  db: Database;
+}) {
+  await db
+    .update(documentsTable)
+    .set({ pageCount })
+    .where(
+      and(eq(documentsTable.id, documentId), eq(documentsTable.organizationId, organizationId)),
+    );
 }
 
 async function updateDocumentStorageKey({

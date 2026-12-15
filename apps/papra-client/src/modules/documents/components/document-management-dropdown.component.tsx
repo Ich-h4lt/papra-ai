@@ -126,6 +126,23 @@ export const DocumentManagementDropdown: Component<{ document: Document }> = (pr
           </DropdownMenuItem>
         </Show>
 
+        <Show
+          when={
+            config.documents.isReprocessingEnabled &&
+            !props.document.isDeleted &&
+            props.document.mimeType === 'application/pdf'
+          }
+        >
+          <DropdownMenuItem
+            class="cursor-pointer"
+            disabled={getIsReprocessing()}
+            onClick={async () => reprocess({ document: props.document, forceOcr: true })}
+          >
+            <div class="i-tabler-scan size-4 mr-2" />
+            <span>{t('documents.reprocess-ocr.action')}</span>
+          </DropdownMenuItem>
+        </Show>
+
         <DropdownMenuItem class="cursor-pointer text-red" onClick={async () => deleteDoc()}>
           <div class="i-tabler-trash size-4 mr-2" />
           <span>{t('documents.management.delete')}</span>

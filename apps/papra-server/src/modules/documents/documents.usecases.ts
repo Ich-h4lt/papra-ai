@@ -597,6 +597,7 @@ export async function extractAndSaveDocumentFileContent({
   tagsRepository,
   eventServices,
   extractDocumentText,
+  forceOcr,
 }: {
   documentId: string;
   organizationId: string;
@@ -606,6 +607,7 @@ export async function extractAndSaveDocumentFileContent({
   tagsRepository: TagsRepository;
   eventServices: EventServices;
   extractDocumentText: ExtractDocumentTextUsecase;
+  forceOcr?: boolean;
 }) {
   const { document } = await documentsRepository.getDocumentById({ documentId, organizationId });
 
@@ -626,7 +628,7 @@ export async function extractAndSaveDocumentFileContent({
     mimeType: document.mimeType,
   });
 
-  const { text } = await extractDocumentText({ file });
+  const { text, pageCount } = await extractDocumentText({ file, forceOcr });
 
   const { document: updatedDocument } = await updateDocument({
     documentId,
@@ -639,6 +641,10 @@ export async function extractAndSaveDocumentFileContent({
   if (isNil(updatedDocument)) {
     // This should never happen, but for type safety
     throw createDocumentNotFoundError();
+  }
+
+  if (pageCount !== undefined) {
+    await documentsRepository.updateDocumentPageCount({ documentId, organizationId, pageCount });
   }
 
   await applyTaggingRules({

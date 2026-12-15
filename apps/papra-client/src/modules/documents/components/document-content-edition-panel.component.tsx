@@ -84,6 +84,23 @@ export const DocumentContentEditionPanel: Component<{ document: Document }> = (p
           </Button>
         </Show>
         <Show
+          when={
+            config.documents.isReprocessingEnabled &&
+            !props.document.isDeleted &&
+            !isEditing() &&
+            props.document.mimeType === 'application/pdf'
+          }
+        >
+          <Button
+            variant="outline"
+            onClick={async () => reprocess({ document: props.document, forceOcr: true })}
+            isLoading={getIsReprocessing()}
+          >
+            <div class="i-tabler-scan size-4 mr-2" />
+            {t('documents.reprocess-ocr.action')}
+          </Button>
+        </Show>
+        <Show
           when={isEditing()}
           fallback={
             <Button variant="outline" onClick={handleEdit} disabled={getIsReprocessing()}>

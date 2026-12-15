@@ -154,12 +154,34 @@ export const pdfExtractorDefinition = defineTextExtractor({
   extract: async ({ arrayBuffer, config, logger }) => {
     const pdf = await getDocumentProxy(arrayBuffer);
 
+    if (config.pdf?.forceOcr) {
+      const { extract, extractorType } = await createTesseractExtractor(config.tesseract);
+      const { renderedTexts } = await ocrPdfRenderedPages({
+        pdf,
+        pageCount: pdf.numPages,
+        extract,
+        logger,
+      });
+
+      logger?.info(
+        { pageCount: pdf.numPages, pagesRendered: renderedTexts.length },
+        'Completed forced OCR on rendered PDF pages.',
+      );
+
+      return {
+        content: renderedTexts.join('\n'),
+        subExtractorsUsed: [extractorType, 'forced-ocr'],
+        pageCount: pdf.numPages,
+      };
+    }
+
     const { text, pageCount } = await extractPdfText({ pdf });
 
     if (text) {
       return {
         content: text,
         subExtractorsUsed: ['pdf-text'],
+        pageCount,
       };
     }
 
@@ -178,6 +200,7 @@ export const pdfExtractorDefinition = defineTextExtractor({
       return {
         content: imageTexts.join('\n'),
         subExtractorsUsed: [extractorType],
+        pageCount,
       };
     }
 
@@ -193,6 +216,17 @@ export const pdfExtractorDefinition = defineTextExtractor({
     return {
       content: renderedTexts.join('\n'),
       subExtractorsUsed: [extractorType],
+      pageCount,
     };
   },
 });
+
+export async function getPdfPageCount({ arrayBuffer }: { arrayBuffer: ArrayBuffer }) {
+  const pdf = await getDocumentProxy(arrayBuffer);
+
+  try {
+    return { pageCount: pdf.numPages };
+  } finally {
+    await pdf.destroy();
+  }
+}

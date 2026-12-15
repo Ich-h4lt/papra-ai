@@ -8,6 +8,7 @@
 
 - [[AI processing]]
 - [[Duplicate detection]]
+- [[Page count and OCR]]
 - [[Database backups]]
 - [[Fixes to Papra]]
 
