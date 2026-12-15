@@ -530,6 +530,15 @@ export const DocumentPage: Component = () => {
                               value: formatBytes({ bytes: getDocument().originalSize, base: 1000 }),
                               icon: 'i-tabler-weight',
                             },
+                            ...(getDocument().pageCount
+                              ? [
+                                  {
+                                    label: t('documents.info.page-count'),
+                                    value: String(getDocument().pageCount),
+                                    icon: 'i-tabler-files',
+                                  },
+                                ]
+                              : []),
                             {
                               label: t('documents.info.document-date'),
                               value: (

@@ -6,6 +6,11 @@ export type ExtractorConfig = {
     forceJs?: boolean;
     binary?: string;
   };
+  pdf?: {
+    // Recognize the text of every rendered page with OCR, also when the PDF has a text layer,
+    // e.g. for scans where only a few parts were read
+    forceOcr?: boolean;
+  };
 };
 
 export type PartialExtractorConfig = undefined | DeepPartial<ExtractorConfig>;

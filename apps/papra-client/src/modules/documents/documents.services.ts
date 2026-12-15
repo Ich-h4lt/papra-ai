@@ -114,13 +114,16 @@ export async function restoreDocument({
 export async function reprocessDocument({
   documentId,
   organizationId,
+  forceOcr = false,
 }: {
   documentId: string;
   organizationId: string;
+  forceOcr?: boolean;
 }) {
   await apiClient<void>({
     method: 'POST',
     path: `/api/organizations/${organizationId}/documents/${documentId}/reprocess`,
+    ...(forceOcr ? { query: { forceOcr: 'true' } } : {}),
     retry: 0,
   });
 }

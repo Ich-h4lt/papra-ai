@@ -116,7 +116,14 @@ export function useReprocessDocument() {
 
   return {
     getIsReprocessing,
-    reprocess: async ({ document }: { document: Document }) => {
+    // forceOcr (papra-ai): read every page of a PDF with OCR, also when it has a text layer
+    reprocess: async ({
+      document,
+      forceOcr = false,
+    }: {
+      document: Document;
+      forceOcr?: boolean;
+    }) => {
       if (getIsReprocessing() || document.isDeleted) {
         return;
       }
@@ -125,9 +132,17 @@ export function useReprocessDocument() {
 
       try {
         const isConfirmed = await confirm({
-          title: t('documents.reprocess.confirm.title'),
-          message: t('documents.reprocess.confirm.description'),
-          confirmButton: { text: t('documents.reprocess.confirm.submit') },
+          title: forceOcr
+            ? t('documents.reprocess-ocr.confirm.title')
+            : t('documents.reprocess.confirm.title'),
+          message: forceOcr
+            ? t('documents.reprocess-ocr.confirm.description')
+            : t('documents.reprocess.confirm.description'),
+          confirmButton: {
+            text: forceOcr
+              ? t('documents.reprocess-ocr.confirm.submit')
+              : t('documents.reprocess.confirm.submit'),
+          },
           cancelButton: { text: t('documents.actions.cancel') },
         });
 
@@ -138,6 +153,7 @@ export function useReprocessDocument() {
         await reprocessDocument({
           documentId: document.id,
           organizationId: document.organizationId,
+          forceOcr,
         });
 
         createToast({

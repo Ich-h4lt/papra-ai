@@ -835,6 +835,61 @@ describe('documents usecases', () => {
       });
     });
 
+    test('the page count given by the extraction is saved, and forced OCR is passed to the extraction', async () => {
+      const { db } = await createInMemoryDatabase({
+        organizations: [{ id: 'organization-1', name: 'Organization 1' }],
+      });
+
+      const config = overrideConfig({ documentsStorage: { driver: 'in-memory' } });
+      const documentsStorageService = createStorageService({
+        storageConfig: config.documentsStorage,
+        encryptionOptions: {
+          isEncryptionEnabled: config.documentsStorage.encryption.isEncryptionEnabled,
+          keyEncryptionKeys: config.documentsStorage.encryption.documentKeyEncryptionKeys,
+        },
+      });
+
+      await db.insert(documentsTable).values({
+        id: 'document-1',
+        organizationId: 'organization-1',
+        originalStorageKey: 'organization-1/originals/document-1.pdf',
+        mimeType: 'application/pdf',
+        name: 'file-1.pdf',
+        originalName: 'file-1.pdf',
+        originalSha256Hash: 'b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9',
+      });
+
+      await documentsStorageService.saveFile({
+        fileStream: createReadableStream({ content: 'not really a pdf' }),
+        fileName: 'file-1.pdf',
+        mimeType: 'application/pdf',
+        storageKey: 'organization-1/originals/document-1.pdf',
+      });
+
+      const extractionCalls: { forceOcr?: boolean }[] = [];
+
+      await extractAndSaveDocumentFileContent({
+        documentId: 'document-1',
+        organizationId: 'organization-1',
+        documentsRepository: createDocumentsRepository({ db }),
+        documentsStorageService,
+        taggingRulesRepository: createTaggingRulesRepository({ db }),
+        tagsRepository: createTagsRepository({ db }),
+        eventServices: createTestEventServices(),
+        forceOcr: true,
+        extractDocumentText: async ({ forceOcr }) => {
+          extractionCalls.push({ forceOcr });
+          return { text: 'text read with ocr', pageCount: 3 };
+        },
+      });
+
+      expect(extractionCalls).to.eql([{ forceOcr: true }]);
+
+      const [document] = await db.select().from(documentsTable);
+
+      expect(document).to.deep.include({ content: 'text read with ocr', pageCount: 3 });
+    });
+
     test('a document.updated event is emitted when the document content is extracted and saved', async () => {
       const { db } = await createInMemoryDatabase({
         users: [{ id: 'user-1', email: 'user-1@example.com' }],

@@ -3,6 +3,7 @@ import { registerDatabaseBackupTask } from '../database-backup/tasks/database-ba
 import { registerCheckDuplicatesTasks } from '../duplicate-detection/tasks/check-duplicates.tasks';
 import type { GlobalDependencies } from '../app/server.types';
 import { registerExtractDocumentFileContentTask } from '../documents/tasks/extract-document-file-content.task';
+import { registerFillDocumentPageCountsTask } from '../documents/tasks/fill-document-page-counts.task';
 import { registerHardDeleteExpiredDocumentsTask } from '../documents/tasks/hard-delete-expired-documents.task';
 import { registerPurgeExpiredKvEntriesTask } from '../kv-store/tasks/purge-expired-kv-entries.task';
 import { registerExpireInvitationsTask } from '../organizations/tasks/expire-invitations.task';
@@ -21,4 +22,5 @@ export async function registerTaskDefinitions(deps: GlobalDependencies) {
   await registerReverifyPlanEntitlementsTask(deps);
   await registerDatabaseBackupTask(deps);
   await registerCheckDuplicatesTasks(deps);
+  await registerFillDocumentPageCountsTask(deps);
 }

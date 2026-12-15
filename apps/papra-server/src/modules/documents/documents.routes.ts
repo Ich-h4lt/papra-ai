@@ -84,9 +84,12 @@ function setupReprocessDocumentRoute({
         documentId: documentIdSchema,
       }),
     ),
+    // papra-ai: ?forceOcr=true reads every page of a PDF with OCR, also when it has a text layer
+    validateQuery(v.strictObject({ forceOcr: v.optional(v.picklist(['true', 'false'])) })),
     async (context) => {
       const { userId } = getUser({ context });
       const { organizationId, documentId } = context.req.valid('param');
+      const forceOcr = context.req.valid('query').forceOcr === 'true';
 
       const organizationsRepository = createOrganizationsRepository({ db });
       await ensureUserIsInOrganization({ userId, organizationId, organizationsRepository });
@@ -121,7 +124,12 @@ function setupReprocessDocumentRoute({
       // Reuse the processing pipeline without clearing content or tags while the job is pending.
       await taskServices.scheduleJob({
         taskName: 'extract-document-file-content',
-        data: { documentId, organizationId, ocrLanguages: config.documents.ocrLanguages },
+        data: {
+          documentId,
+          organizationId,
+          ocrLanguages: config.documents.ocrLanguages,
+          ...(forceOcr ? { forceOcr } : {}),
+        },
       });
 
       return context.body(null, 202);

@@ -9,7 +9,7 @@ export function defineTextExtractor(args: {
     arrayBuffer: ArrayBuffer;
     config: ExtractorConfig;
     logger?: Logger;
-  }) => Promise<{ content: string; subExtractorsUsed?: string[] }>;
+  }) => Promise<{ content: string; subExtractorsUsed?: string[]; pageCount?: number }>;
 }) {
   return args;
 }

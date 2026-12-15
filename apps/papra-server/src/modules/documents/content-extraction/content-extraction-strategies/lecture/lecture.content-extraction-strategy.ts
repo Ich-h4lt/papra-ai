@@ -5,15 +5,16 @@ export function buildLectureContentExtractionStrategy(): ContentExtractionStrate
   return {
     canExtractTextFromDocument: async () => true,
 
-    extractTextFromDocument: async ({ file, ocrLanguages }) => {
-      const { textContent, extractorType } = await extractTextFromFile({
+    extractTextFromDocument: async ({ file, ocrLanguages, forceOcr }) => {
+      const { textContent, extractorType, pageCount } = await extractTextFromFile({
         file,
-        config: { tesseract: { languages: ocrLanguages } },
+        config: { tesseract: { languages: ocrLanguages }, pdf: { forceOcr } },
       });
 
       return {
         text: textContent ?? '',
         extractionContext: { extractorType },
+        pageCount,
       };
     },
   };

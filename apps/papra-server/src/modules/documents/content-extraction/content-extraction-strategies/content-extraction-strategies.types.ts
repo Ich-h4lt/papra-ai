@@ -5,7 +5,13 @@ export type ContentExtractionStrategy = {
   extractTextFromDocument: (args: {
     file: File;
     ocrLanguages?: string[];
-  }) => Promise<{ text: string; extractionContext?: Record<string, unknown> }>;
+    // Read every page of a PDF with OCR, also when it has a text layer (papra-ai)
+    forceOcr?: boolean;
+  }) => Promise<{
+    text: string;
+    extractionContext?: Record<string, unknown>;
+    pageCount?: number;
+  }>;
 };
 
 export type ContentExtractionStrategyFactory = (args: {

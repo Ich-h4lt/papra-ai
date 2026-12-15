@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import mime from 'mime';
 import { describe, expect, test } from 'vitest';
 import { extractText, extractTextFromBlob, extractTextFromFile } from './extractors.usecases';
+import { getPdfPageCount } from './extractors/pdf.extractor';
 
 const currentFile = fileURLToPath(import.meta.url);
 const packageRoot = join(dirname(currentFile), '..');
@@ -94,6 +95,45 @@ describe('extractors usecases', () => {
           },
         );
       }
+    });
+  });
+
+  describe('pdf page count and forced OCR', () => {
+    const readFixture = async (path: string) =>
+      (await fs.readFile(join(packageRoot, 'fixtures', path))).buffer as ArrayBuffer;
+
+    test('the page count of a pdf is returned with the text', async () => {
+      const { pageCount, extractorType } = await extractText({
+        arrayBuffer: await readFixture('001-textual-pdf/001.input.pdf'),
+        mimeType: 'application/pdf',
+      });
+
+      expect(extractorType).to.eql('pdf:pdf-text');
+      expect(pageCount).to.eql(1);
+    });
+
+    test(
+      'with forced OCR, the pages of a pdf with a text layer are read with OCR',
+      { timeout: 60_000 },
+      async () => {
+        const { textContent, pageCount, extractorType } = await extractText({
+          arrayBuffer: await readFixture('001-textual-pdf/001.input.pdf'),
+          mimeType: 'application/pdf',
+          config: { tesseract: { forceJs: true }, pdf: { forceOcr: true } },
+        });
+
+        expect(extractorType).to.eql('pdf:tesseract-js:forced-ocr');
+        expect(pageCount).to.eql(1);
+        expect(textContent).to.contain('Lorem ipsum');
+      },
+    );
+
+    test('getPdfPageCount only reads the number of pages', async () => {
+      expect(
+        await getPdfPageCount({
+          arrayBuffer: await readFixture('011-multipage-fr-scanned-pdf/011.input.pdf'),
+        }),
+      ).to.eql({ pageCount: 2 });
     });
   });
 

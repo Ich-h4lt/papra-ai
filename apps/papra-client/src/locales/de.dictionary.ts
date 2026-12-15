@@ -425,6 +425,25 @@ export const translations: Partial<TranslationsDictionary> = {
   'documents.actions.cancel': 'Abbrechen',
   'documents.actions.save': 'Speichern',
   'documents.actions.saving': 'Speichern...',
+  'documents.reprocess.action': 'Dokument neu verarbeiten',
+  'documents.reprocess.confirm.title': 'Dokument neu verarbeiten?',
+  'documents.reprocess.confirm.description':
+    'Der Inhalt des Dokuments wird neu ausgelesen und die Tagging-Regeln werden erneut angewendet. Manuelle Änderungen am Inhalt gehen verloren. Das läuft im Hintergrund und kann einige Minuten dauern.',
+  'documents.reprocess.confirm.submit': 'Neu verarbeiten',
+  'documents.reprocess.queued': 'Neuverarbeitung eingeplant',
+  'documents.reprocess.queued.description':
+    'Die Verarbeitung läuft im Hintergrund und kann einige Minuten dauern. Laden Sie die Seite neu, um den neuen Inhalt zu sehen.',
+  'documents.reprocess.error':
+    'Die Neuverarbeitung konnte nicht eingeplant werden. Bitte versuchen Sie es erneut.',
+  'documents.reprocess.rate-limited':
+    'Ihre Organisation hat das Limit für Neuverarbeitungen erreicht. Bitte versuchen Sie es später erneut.',
+  'documents.reprocess.disabled':
+    'Die Neuverarbeitung von Dokumenten ist auf diesem Server deaktiviert.',
+  'documents.reprocess-ocr.action': 'Text neu lesen (OCR)',
+  'documents.reprocess-ocr.confirm.title': 'Text mit OCR neu lesen?',
+  'documents.reprocess-ocr.confirm.description':
+    'Jede Seite wird neu per OCR gelesen, auch wenn das PDF schon eine Textebene hat. Der ausgelesene Text wird ersetzt und die Tagging-Regeln werden erneut angewendet; die Datei selbst bleibt unverändert. Manuelle Änderungen am Inhalt gehen verloren. Das läuft im Hintergrund und kann bei langen Dokumenten einige Minuten dauern.',
+  'documents.reprocess-ocr.confirm.submit': 'Text neu lesen',
   'documents.content.alert':
     'Der Inhalt des Dokuments wird beim Hochladen automatisch aus dem Dokument extrahiert. Er wird nur für Such- und Indexierungszwecke verwendet.',
   'documents.content.empty-placeholder':
@@ -433,6 +452,7 @@ export const translations: Partial<TranslationsDictionary> = {
   'documents.info.name': 'Name',
   'documents.info.type': 'Typ',
   'documents.info.size': 'Größe',
+  'documents.info.page-count': 'Seiten',
   'documents.info.created-at': 'Erstellt am',
   'documents.info.updated-at': 'Aktualisiert am',
   'documents.info.never': 'Nie',
