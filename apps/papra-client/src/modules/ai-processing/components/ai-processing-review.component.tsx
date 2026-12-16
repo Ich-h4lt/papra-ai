@@ -289,33 +289,12 @@ export const AiProcessingReviewForm: Component<{
     setNewSenderLabel(null);
   };
 
-  // A sender tag selected by hand becomes the sender, like a choice in the sender field
-  const selectTag = (tagId: string, isSelected: boolean) => {
-    const tag = tagById(tagId);
-
-    replace(
-      isSelected && tag && isSenderTag({ name: tag.name, settings: props.settings })
-        ? setReviewSender({
-            review: props.review,
-            sender: { kind: 'tag', tagId },
-            settings: props.settings,
-            tags: props.tags,
-          })
-        : toggleReviewTag({ review: props.review, tagId, isSelected }),
-    );
-  };
+  // A sender tag selected by hand is a further sender; without a main sender it becomes the sender
+  const selectTag = (tagId: string, isSelected: boolean) =>
+    replace(toggleReviewTag({ review: props.review, tagId, isSelected }));
 
   const selectNewTag = (name: string, isSelected: boolean) =>
-    replace(
-      isSelected && isSenderTag({ name, settings: props.settings })
-        ? setReviewSender({
-            review: props.review,
-            sender: { kind: 'new', name },
-            settings: props.settings,
-            tags: props.tags,
-          })
-        : toggleReviewNewTag({ review: props.review, name, isSelected }),
-    );
+    replace(toggleReviewNewTag({ review: props.review, name, isSelected }));
 
   const getAddableTags = () =>
     props.tags

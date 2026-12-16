@@ -181,9 +181,10 @@ describe('ai-processing models', () => {
 
       expect(withPrefix.senderTagId).to.eql(null);
       expect(withPrefix.sender).to.eql('Town hall');
-      // Sender tags among the new tags are skipped, the sender field gives the one sender
+      // The sender field gives the main sender, a sender tag among the new tags is a further sender
       expect(withPrefix.newTags).to.eql([
         { name: 'Authority: Town hall', description: '', color: '#B5C7D3' },
+        { name: 'Company: Globex', description: '', color: '#A0C4FF' },
         { name: 'Car', description: '', color: '#CCCCCC' },
       ]);
 
@@ -199,6 +200,90 @@ describe('ai-processing models', () => {
       expect(withoutPrefix.newTags).to.eql([
         { name: 'Company: Globex', description: '', color: '#A0C4FF' },
       ]);
+    });
+
+    test('the prompt explains further senders', () => {
+      const prompt = buildAiProcessingSystemPrompt({
+        settings: { ...senderSettings, prompt: 'Rules.' },
+        tags: senderTags,
+      });
+
+      expect(prompt).to.contain(
+        'If the document clearly comes from further senders as well (e.g. an insurer and its broker), put the main sender in sender and add the others to tags (names from the list of senders) or, if they are not in the list, to newTags with one of the prefixes "Company:", "Authority:"; at most 3 further senders.',
+      );
+    });
+
+    test('further sender tags in tags are kept as tags, the main sender stays in the sender field', () => {
+      const suggestion = cleanAiProcessingResponse({
+        response: {
+          sender: 'Authority: Tax office',
+          tags: ['Company: ACME', 'Authority: Tax office', 'Tax'],
+          newTags: [],
+        },
+        tags: senderTags,
+        settings: { ...senderSettings, nameTemplate: '{sender}' },
+        documentName: 'a.pdf',
+        now,
+      });
+
+      expect(suggestion.senderTagId).to.eql('tag_tax_office');
+      expect(suggestion.sender).to.eql('Tax office');
+      expect(suggestion.tagIds).to.eql(['tag_tax', 'tag_tax_office', 'tag_acme']);
+      expect(suggestion.name).to.eql('Tax-office.pdf');
+    });
+
+    test('without a main sender, the first further sender becomes the main sender', () => {
+      const suggestion = cleanAiProcessingResponse({
+        response: { sender: '', tags: ['Company: ACME', 'Authority: Tax office'], newTags: [] },
+        tags: senderTags,
+        settings: senderSettings,
+        documentName: 'a.pdf',
+        now,
+      });
+
+      expect(suggestion.senderTagId).to.eql('tag_acme');
+      expect(suggestion.sender).to.eql('ACME');
+      expect(suggestion.tagIds).to.eql(['tag_acme', 'tag_tax_office']);
+    });
+
+    test('at most 3 further senders, existing ones first, new ones only when new tags are allowed', () => {
+      const manySenders = [
+        ...senderTags,
+        { id: 'tag_s1', name: 'Company: One', color: '#A0C4FF', description: null },
+        { id: 'tag_s2', name: 'Company: Two', color: '#A0C4FF', description: null },
+        { id: 'tag_s3', name: 'Company: Three', color: '#A0C4FF', description: null },
+      ];
+      const response = {
+        sender: 'ACME',
+        tags: ['Company: One', 'Company: Two'],
+        newTags: [
+          { name: 'Company: Globex', description: '' },
+          { name: 'Company: Initech', description: '' },
+          { name: 'Company: Three', description: '' },
+        ],
+      };
+      const suggestion = cleanAiProcessingResponse({
+        response,
+        tags: manySenders,
+        settings: senderSettings,
+        documentName: 'a.pdf',
+        now,
+      });
+
+      expect(suggestion.senderTagId).to.eql('tag_acme');
+      expect(suggestion.tagIds).to.eql(['tag_acme', 'tag_s1', 'tag_s2']);
+      expect(suggestion.newTags.map(({ name }) => name)).to.eql(['Company: Globex']);
+
+      const withoutNewTags = cleanAiProcessingResponse({
+        response,
+        tags: manySenders,
+        settings: { ...senderSettings, canCreateNewTags: false },
+        documentName: 'a.pdf',
+        now,
+      });
+
+      expect(withoutNewTags.tagIds).to.eql(['tag_acme', 'tag_s1', 'tag_s2']);
+      expect(withoutNewTags.newTags).to.eql([]);
     });
 
     test('without permission to create tags, an unknown sender stays empty', () => {

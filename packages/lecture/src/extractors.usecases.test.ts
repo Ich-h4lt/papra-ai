@@ -2,7 +2,7 @@ import fs, { glob } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import mime from 'mime';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { extractText, extractTextFromBlob, extractTextFromFile } from './extractors.usecases';
 import { getPdfPageCount } from './extractors/pdf.extractor';
 
@@ -134,6 +134,35 @@ describe('extractors usecases', () => {
           arrayBuffer: await readFixture('011-multipage-fr-scanned-pdf/011.input.pdf'),
         }),
       ).to.eql({ pageCount: 2 });
+    });
+  });
+
+  describe('pdf.js warnings', () => {
+    test('pdf.js warnings are not written to the console, the text is extracted as before', async () => {
+      // Invented PDF with a wrong cross-reference offset: pdf.js warns "Indexing all PDF objects"
+      const arrayBuffer = (
+        await fs.readFile(join(packageRoot, 'fixtures/_pdfjs-warnings/broken-xref.pdf'))
+      ).buffer as ArrayBuffer;
+      const output: string[] = [];
+      const spies = (['log', 'warn', 'info'] as const).map((method) =>
+        vi.spyOn(console, method).mockImplementation((...args: unknown[]) => {
+          output.push(args.map(String).join(' '));
+        }),
+      );
+
+      try {
+        const { textContent, pageCount, error } = await extractText({
+          arrayBuffer,
+          mimeType: 'application/pdf',
+        });
+
+        expect(error).to.eql(undefined);
+        expect(pageCount).to.eql(3);
+        expect(textContent).to.eql('PAGE 1 OF THREE PAGE 2 OF THREE PAGE 3 OF THREE');
+        expect(output.filter((line) => line.includes('Warning:'))).to.eql([]);
+      } finally {
+        spies.forEach((spy) => spy.mockRestore());
+      }
     });
   });
 

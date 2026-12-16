@@ -186,6 +186,8 @@ export type AiProcessingReview = {
   type: AiProcessingReviewType;
   newTypeNames: string[];
   sender: string;
+  // With sender tag prefixes: the sender shown in the sender field, further sender tags stay tags
+  mainSender: AiProcessingReviewSender;
   subject: string;
   who: string;
   name: string;
@@ -261,30 +263,51 @@ export type AiProcessingReviewSender =
   | { kind: 'tag'; tagId: string }
   | { kind: 'new'; name: string };
 
-// With sender tag prefixes, the sender is the sender tag selected last (existing tags first,
-// then new ones): a sender tag added by hand or chosen by the AI wins over older ones.
+function isSelectedSender({
+  review,
+  sender,
+}: {
+  review: AiProcessingReview;
+  sender: AiProcessingReviewSender;
+}) {
+  if (sender.kind === 'tag') {
+    return review.selectedTagIds.includes(sender.tagId);
+  }
+
+  if (sender.kind === 'new') {
+    return review.newTags.some(({ name, isSelected }) => isSelected && name === sender.name);
+  }
+
+  return false;
+}
+
+// With sender tag prefixes, the sender is the main sender (from the suggestion or the sender
+// field) while it is selected; otherwise the first selected sender tag (existing tags first,
+// then new ones). Further sender tags are only tags.
 export function getReviewSender({
   review,
   settings,
   tags,
 }: { review: AiProcessingReview } & Omit<ReviewContext, 'document'>): AiProcessingReviewSender {
-  const newSender = review.newTags
-    .filter(({ isSelected, name }) => isSelected && isSenderTag({ name, settings }))
-    .at(-1);
-
-  if (newSender) {
-    return { kind: 'new', name: newSender.name };
+  if (isSelectedSender({ review, sender: review.mainSender })) {
+    return review.mainSender;
   }
 
-  const tagId = review.selectedTagIds
-    .filter((id) => {
-      const tag = tags.find((candidate) => candidate.id === id);
+  const tagId = review.selectedTagIds.find((id) => {
+    const tag = tags.find((candidate) => candidate.id === id);
 
-      return tag ? isSenderTag({ name: tag.name, settings }) : false;
-    })
-    .at(-1);
+    return tag ? isSenderTag({ name: tag.name, settings }) : false;
+  });
 
-  return tagId ? { kind: 'tag', tagId } : { kind: 'none' };
+  if (tagId) {
+    return { kind: 'tag', tagId };
+  }
+
+  const newSender = review.newTags.find(
+    ({ isSelected, name }) => isSelected && isSenderTag({ name, settings }),
+  );
+
+  return newSender ? { kind: 'new', name: newSender.name } : { kind: 'none' };
 }
 
 function getReviewSenderText({
@@ -308,7 +331,8 @@ function getReviewSenderText({
   return getSenderLabel({ name, settings });
 }
 
-// Choosing a sender in the sender field: other sender tags are deselected
+// Choosing a sender in the sender field replaces the main sender (the previous one is
+// deselected), further sender tags stay selected. "No sender" deselects all sender tags.
 export function setReviewSender({
   review,
   sender,
@@ -323,25 +347,51 @@ export function setReviewSender({
 
     return tag ? isSenderTag({ name: tag.name, settings }) : false;
   };
-  const selectedTagIds = review.selectedTagIds.filter((id) => !isSenderTagId(id));
-  const newTags = review.newTags.map((tag) =>
-    isSenderTag({ name: tag.name, settings })
-      ? { ...tag, isSelected: sender.kind === 'new' && tag.name === sender.name }
-      : tag,
-  );
-
-  if (sender.kind === 'tag') {
+  if (sender.kind === 'none') {
     return {
       ...review,
-      tagIds: review.tagIds.includes(sender.tagId)
-        ? review.tagIds
-        : [...review.tagIds, sender.tagId],
-      selectedTagIds: [...selectedTagIds, sender.tagId],
-      newTags,
+      mainSender: sender,
+      selectedTagIds: review.selectedTagIds.filter((id) => !isSenderTagId(id)),
+      newTags: review.newTags.map((tag) =>
+        isSenderTag({ name: tag.name, settings }) ? { ...tag, isSelected: false } : tag,
+      ),
     };
   }
 
-  if (sender.kind === 'new' && !newTags.some(({ name }) => name === sender.name)) {
+  const previous = getReviewSender({ review, settings, tags });
+  const withoutPrevious: AiProcessingReview = {
+    ...review,
+    selectedTagIds:
+      previous.kind === 'tag'
+        ? review.selectedTagIds.filter((id) => id !== previous.tagId)
+        : review.selectedTagIds,
+    newTags:
+      previous.kind === 'new'
+        ? review.newTags.map((tag) =>
+            tag.name === previous.name ? { ...tag, isSelected: false } : tag,
+          )
+        : review.newTags,
+  };
+
+  if (sender.kind === 'tag') {
+    return {
+      ...withoutPrevious,
+      mainSender: sender,
+      tagIds: review.tagIds.includes(sender.tagId)
+        ? review.tagIds
+        : [...review.tagIds, sender.tagId],
+      selectedTagIds: [
+        ...withoutPrevious.selectedTagIds.filter((id) => id !== sender.tagId),
+        sender.tagId,
+      ],
+    };
+  }
+
+  const newTags = withoutPrevious.newTags.map((tag) =>
+    tag.name === sender.name ? { ...tag, isSelected: true } : tag,
+  );
+
+  if (!newTags.some(({ name }) => name === sender.name)) {
     newTags.push({
       name: sender.name,
       description: '',
@@ -350,7 +400,7 @@ export function setReviewSender({
     });
   }
 
-  return { ...review, selectedTagIds, newTags };
+  return { ...withoutPrevious, mainSender: sender, newTags };
 }
 
 // A new sender typed by hand: "ACME" gets the first sender prefix, "Authority: Town hall" keeps its own
@@ -454,11 +504,23 @@ export function createReview({
         ? { kind: 'tag', tagId: currentTypeTag.id }
         : { kind: 'none' };
 
+  const suggestedNewSender = suggestion.newTags.find(
+    ({ name }) =>
+      isSenderTag({ name, settings }) &&
+      getSenderLabel({ name, settings }).toLowerCase() === suggestion.sender.trim().toLowerCase(),
+  );
+  const mainSender: AiProcessingReviewSender = suggestion.senderTagId
+    ? { kind: 'tag', tagId: suggestion.senderTagId }
+    : suggestedNewSender
+      ? { kind: 'new', name: suggestedNewSender.name }
+      : { kind: 'none' };
+
   const review: AiProcessingReview = {
     date: suggestion.date ?? toIsoDate(document.documentDate),
     type,
     newTypeNames,
     sender: suggestion.sender,
+    mainSender,
     subject: suggestion.subject,
     who: '',
     name: document.name,
