@@ -1565,7 +1565,8 @@ export const translations: Partial<TranslationsDictionary> = {
   'ai-processing.review.sender.new-option': '{{ sender }} (neu)',
   'ai-processing.review.sender.add': '+ Neuer Absender …',
   'ai-processing.review.sender.new-placeholder': 'Neuer Absender, z. B. ACME',
-  'ai-processing.review.sender.hint': 'Folgt den gewählten Absender-Tags',
+  'ai-processing.review.sender.hint':
+    'Der Hauptabsender, für den Namen; weitere gewählte Absender-Tags bleiben Tags',
   'ai-processing.review.summary': 'Zusammenfassung (kommt unter die Notizen)',
   'ai-processing.review.summary.appended':
     'Das Dokument hat schon Notizen; die Zusammenfassung wird angehängt.',

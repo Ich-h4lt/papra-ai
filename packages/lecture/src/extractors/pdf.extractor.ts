@@ -10,6 +10,11 @@ import { createTesseractExtractor } from '../tesseract/tesseract.usecases';
 
 type OcrExtract = (imageBuffer: Buffer) => Promise<string>;
 
+// pdf.js writes warnings (e.g. one per missing Type3 font glyph) straight to the console, which can
+// mean tens of thousands of log lines for a single PDF. Only errors are reported; failed
+// extractions are still logged by the caller.
+const PDFJS_OPTIONS = { verbosity: 0 }; // VerbosityLevel.ERRORS
+
 async function extractPdfText({ pdf }: { pdf: PDFDocumentProxy }) {
   const { text, totalPages: pageCount } = await extractText(pdf, { mergePages: true });
 
@@ -152,7 +157,7 @@ export const pdfExtractorDefinition = defineTextExtractor({
   name: 'pdf',
   mimeTypes: ['application/pdf'],
   extract: async ({ arrayBuffer, config, logger }) => {
-    const pdf = await getDocumentProxy(arrayBuffer);
+    const pdf = await getDocumentProxy(arrayBuffer, PDFJS_OPTIONS);
 
     if (config.pdf?.forceOcr) {
       const { extract, extractorType } = await createTesseractExtractor(config.tesseract);
@@ -222,7 +227,7 @@ export const pdfExtractorDefinition = defineTextExtractor({
 });
 
 export async function getPdfPageCount({ arrayBuffer }: { arrayBuffer: ArrayBuffer }) {
-  const pdf = await getDocumentProxy(arrayBuffer);
+  const pdf = await getDocumentProxy(arrayBuffer, PDFJS_OPTIONS);
 
   try {
     return { pageCount: pdf.numPages };

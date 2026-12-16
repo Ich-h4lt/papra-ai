@@ -2,6 +2,7 @@ import * as v from 'valibot';
 import type { AiProcessingField } from './ai-processing.constants';
 import {
   AI_PROCESSING_FIELDS_LIST,
+  AI_PROCESSING_MAX_ADDITIONAL_SENDERS,
   AI_PROCESSING_MAX_NEW_TAGS,
   AI_PROCESSING_MAX_SENDER_LENGTH,
   AI_PROCESSING_MAX_SUBJECT_LENGTH,
@@ -192,6 +193,9 @@ export function buildAiProcessingSystemPrompt({
           settings.canCreateNewTags
             ? `For sender, use one name from the list of senders, exactly as written. If none fits, a new name that starts with one of the prefixes ${senderPrefixes}.`
             : 'For sender, use one name from the list of senders, exactly as written. If none fits: "".',
+          settings.canCreateNewTags
+            ? `If the document clearly comes from further senders as well (e.g. an insurer and its broker), put the main sender in sender and add the others to tags (names from the list of senders) or, if they are not in the list, to newTags with one of the prefixes ${senderPrefixes}; at most ${AI_PROCESSING_MAX_ADDITIONAL_SENDERS} further senders.`
+            : `If the document clearly comes from further senders as well (e.g. an insurer and its broker), put the main sender in sender and add the others to tags (names from the list of senders only); at most ${AI_PROCESSING_MAX_ADDITIONAL_SENDERS} further senders.`,
         ]
       : []),
     '',
@@ -353,9 +357,19 @@ export function cleanAiProcessingResponse({
     }
   };
 
+  // With sender prefixes, sender tags in tags are further senders, added after the main sender
+  const hasSenderPrefixes = settings.senderTagPrefixes.length > 0;
+  const additionalSenderTags: AiProcessingTag[] = [];
+
   for (const name of Array.isArray(response.tags) ? response.tags.slice(0, 50) : []) {
     if (typeof name === 'string') {
-      addTag(tagsByName.get(name.trim().toLowerCase()));
+      const tag = tagsByName.get(name.trim().toLowerCase());
+
+      if (tag && hasSenderPrefixes && isSenderTag({ name: tag.name, settings })) {
+        additionalSenderTags.push(tag);
+      } else {
+        addTag(tag);
+      }
     }
   }
 
@@ -444,6 +458,65 @@ export function cleanAiProcessingResponse({
     } else {
       sender = '';
     }
+
+    // Further senders: only tags, the main sender stays in the sender field. Without a main
+    // sender, the first further sender becomes the main sender.
+    let additionalSendersCount = 0;
+
+    for (const tag of additionalSenderTags) {
+      if (tag.id === senderTagId || tagIds.includes(tag.id)) {
+        continue;
+      }
+
+      if (!senderTagId && !sender) {
+        senderTagId = tag.id;
+        sender = getSenderNamePart({ tagName: tag.name, settings });
+        addTag(tag);
+        continue;
+      }
+
+      if (additionalSendersCount >= AI_PROCESSING_MAX_ADDITIONAL_SENDERS) {
+        break;
+      }
+
+      additionalSendersCount += 1;
+      addTag(tag);
+    }
+
+    if (settings.canCreateNewTags) {
+      const suggestedNewTags = Array.isArray(response.newTags) ? response.newTags.slice(0, 10) : [];
+
+      for (const item of suggestedNewTags) {
+        const name = cleanText({ value: item?.name, maxLength: 200 });
+
+        if (
+          !name ||
+          name.length > TAG_NAME_MAX_LENGTH ||
+          !isSenderTag({ name, settings }) ||
+          !getSenderNamePart({ tagName: name, settings }) ||
+          additionalSendersCount >= AI_PROCESSING_MAX_ADDITIONAL_SENDERS
+        ) {
+          continue;
+        }
+
+        const existingTag = tagsByName.get(name.toLowerCase());
+
+        if (existingTag) {
+          if (existingTag.id !== senderTagId && !tagIds.includes(existingTag.id)) {
+            additionalSendersCount += 1;
+            addTag(existingTag);
+          }
+          continue;
+        }
+
+        if (newTags.some((tag) => tag.name.toLowerCase() === name.toLowerCase())) {
+          continue;
+        }
+
+        additionalSendersCount += 1;
+        newTags.push({ name, description: '', color: getColorForNewTag({ name, tags }) });
+      }
+    }
   }
 
   if (settings.canCreateNewTags) {
@@ -457,7 +530,7 @@ export function cleanAiProcessingResponse({
         continue;
       }
 
-      // Types and senders come from their own fields
+      // Types and senders come from their own fields (further senders are handled above)
       if (
         isIgnoredTag({ name, settings }) ||
         isTypeTag({ name, settings }) ||

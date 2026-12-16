@@ -295,7 +295,7 @@ describe('ai-processing models', () => {
       expect(review.sender).to.eql('');
     });
 
-    test('choosing a sender in the field deselects the other sender tags', () => {
+    test('choosing a sender in the field replaces the main sender, further sender tags stay', () => {
       const document = buildDocument({ tagIds: ['tag_acme'] });
       let review = createReview({
         suggestion: buildSuggestion({ senderTagId: 'tag_globex', tagIds: [] }),
@@ -318,9 +318,81 @@ describe('ai-processing models', () => {
       });
 
       expect(review.sender).to.eql('Town hall');
-      expect(review.selectedTagIds).not.to.include('tag_acme');
+      // The sender tag the document already has stays as a further sender, the replaced one goes
+      expect(review.selectedTagIds).to.include('tag_acme');
       expect(review.selectedTagIds).not.to.include('tag_globex');
+      expect(buildApplyRequest({ review, ...context, document }).removeTagIds).to.eql([]);
+
+      // "No sender" deselects all sender tags
+      review = refreshReview({
+        review: setReviewSender({
+          review,
+          sender: { kind: 'none' },
+          settings: senderSettings,
+          tags: senderTags,
+        }),
+        ...context,
+        document,
+      });
+
+      expect(review.sender).to.eql('');
       expect(buildApplyRequest({ review, ...context, document }).removeTagIds).to.eql(['tag_acme']);
+    });
+
+    test('further senders from the AI or added by hand stay tags, the first one is the sender', () => {
+      let review = createReview({
+        suggestion: buildSuggestion({
+          sender: 'Globex',
+          senderTagId: 'tag_globex',
+          tagIds: ['tag_town'],
+          newTags: [{ name: 'Company: Initech', description: '', color: '#A0C4FF' }],
+        }),
+        ...context,
+      });
+
+      expect(review.sender).to.eql('Globex');
+      expect(review.selectedTagIds).to.include.members(['tag_globex', 'tag_town']);
+      expect(review.newTags.map(({ name, isSelected }) => [name, isSelected])).to.eql([
+        ['Company: Initech', true],
+      ]);
+
+      // A sender tag added from the tag list is a further sender
+      review = refreshReview({
+        review: toggleReviewTag({ review, tagId: 'tag_acme', isSelected: true }),
+        ...context,
+      });
+
+      expect(review.sender).to.eql('Globex');
+      expect(review.selectedTagIds).to.include.members(['tag_globex', 'tag_town', 'tag_acme']);
+
+      // Without the main sender, the first selected sender tag becomes the sender
+      review = refreshReview({
+        review: toggleReviewTag({ review, tagId: 'tag_globex', isSelected: false }),
+        ...context,
+      });
+
+      expect(review.sender).to.eql('Town hall');
+      expect(buildApplyRequest({ review, ...context }).addTagIds).to.include.members([
+        'tag_town',
+        'tag_acme',
+      ]);
+    });
+
+    test('without a sender from the AI, a sender tag added from the tag list becomes the sender', () => {
+      let review = createReview({
+        suggestion: buildSuggestion({ sender: '', senderTagId: null, tagIds: [] }),
+        ...context,
+      });
+
+      expect(review.sender).to.eql('');
+
+      review = refreshReview({
+        review: toggleReviewTag({ review, tagId: 'tag_town', isSelected: true }),
+        ...context,
+      });
+
+      expect(review.sender).to.eql('Town hall');
+      expect(getMissingReviewFields({ review, ...context })).to.eql([]);
     });
 
     test('a new sender from the AI or typed by hand is a new tag, with the first prefix when none is given', () => {

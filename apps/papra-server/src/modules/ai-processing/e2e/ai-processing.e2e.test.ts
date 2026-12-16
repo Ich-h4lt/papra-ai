@@ -209,6 +209,32 @@ describe('ai-processing e2e', () => {
   });
 
   describe('settings', () => {
+    test('up to 20 sender tag prefixes can be saved', async () => {
+      const { request } = await setup();
+      const prefixes = (count: number) =>
+        Array.from({ length: count }, (_, index) => `Sender ${index + 1}: `);
+
+      const withTwenty = await request({
+        path: `/api/organizations/${ORG_ID}/ai-processing/settings`,
+        method: 'PUT',
+        body: { senderTagPrefixes: prefixes(20) },
+      });
+      const { settings } = (await withTwenty.json()) as {
+        settings: { senderTagPrefixes: string[] };
+      };
+
+      expect(withTwenty.status).toBe(200);
+      expect(settings.senderTagPrefixes).toHaveLength(20);
+
+      const withTwentyOne = await request({
+        path: `/api/organizations/${ORG_ID}/ai-processing/settings`,
+        method: 'PUT',
+        body: { senderTagPrefixes: prefixes(21) },
+      });
+
+      expect(withTwentyOne.status).toBe(400);
+    });
+
     test('members read the settings, owners and admins change them, members cannot', async () => {
       const { request } = await setup();
 

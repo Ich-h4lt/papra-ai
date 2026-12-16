@@ -1572,7 +1572,8 @@ export const translations = {
   'ai-processing.review.sender.new-option': '{{ sender }} (new)',
   'ai-processing.review.sender.add': '+ New sender…',
   'ai-processing.review.sender.new-placeholder': 'New sender, e.g. ACME',
-  'ai-processing.review.sender.hint': 'Follows the selected sender tags',
+  'ai-processing.review.sender.hint':
+    'The main sender, for the name; further selected sender tags stay tags',
   'ai-processing.review.summary': 'Summary (added to the notes)',
   'ai-processing.review.summary.appended':
     'The document already has notes; the summary is appended.',
