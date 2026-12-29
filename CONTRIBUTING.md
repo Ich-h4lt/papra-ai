@@ -27,7 +27,7 @@ By adding `Signed-off-by: Your Name <email>` to a commit you certify the [Develo
 
 AI tools are allowed. Because they make it easy to produce code nobody fully understands, these rules apply:
 
-1. **Disclose it.** State in the pull request which tool you used and for which parts (code, tests, docs).
+1. **Disclose it.** State in the pull request that you used AI, for which parts (code, tests, docs) and how you verified the result. A general description such as "AI coding assistant" is enough, you don't have to name the product or model. In commits, you can add the trailer `Assisted-by: AI coding assistant`.
 2. **Own it.** You have read and understood every line, and you can explain and maintain it. "The AI wrote it" is not an answer in review.
 3. **Test it.** Every behaviour change comes with tests, and you ran them yourself. Untested AI-generated code is not merged.
 4. **Keep data out of it.** Do not put secrets, personal documents or other private data into prompts, fixtures or tests. Test data is made up.
