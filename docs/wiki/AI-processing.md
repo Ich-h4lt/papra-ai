@@ -261,7 +261,7 @@ Using a particular provider or signing a DPA does not automatically make an inst
 | Document notes | 2048 characters |
 | New regular tags per suggestion | 3 |
 | Tag prefix length | 32 characters |
-| Person/group or ignored tag prefixes | 10 per list |
+| Person/group, sender or ignored tag prefixes | 20 per list |
 
 An additional document type tag may be suggested if the document type does not exist yet and new tags are allowed.
 

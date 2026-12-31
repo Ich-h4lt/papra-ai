@@ -1,4 +1,4 @@
-**papra-ai** is a fork of [Papra](https://github.com/papra-hq/papra), the minimalistic document management and archiving platform. It follows Papra's releases and adds a few features and fixes on top. Everything papra-ai adds is **opt-in**: without the new settings, papra-ai behaves like the Papra release it is based on.
+**papra-ai** is a fork of [Papra](https://github.com/papra-hq/papra), the minimalistic document management and archiving platform. It follows Papra's releases and adds a few features and fixes on top. AI processing, duplicate detection and database backups are **opt-in** by configuration. The fixes, the page count and the OCR action work without configuration.
 
 This wiki documents what papra-ai adds. For everything else (installation, storage, authentication, API, …) the [Papra documentation](https://docs.papra.app) applies.
 
