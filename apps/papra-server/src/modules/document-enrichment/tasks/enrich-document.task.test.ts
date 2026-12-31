@@ -114,7 +114,7 @@ describe('document enrichment task', () => {
     expect(request).toMatchObject({
       organizationId: 'org_1',
       modelId: 'openai://test-model',
-      source: 'auto-tagging',
+      source: 'document-enrichment',
     });
     expect(request.userPrompt).toContain('Invoice for office supplies');
     expect(await deps.db.select().from(documentsTagsTable)).toEqual([
@@ -127,6 +127,20 @@ describe('document enrichment task', () => {
     const { taskDefinition } = deps.taskRegistry.getTaskOrThrow({ taskName: 'enrich-document' });
 
     await taskDefinition.handler({ data: documentIds, context });
+
+    expect(deps.generateStructuredData).not.toHaveBeenCalled();
+    expect(await deps.db.select().from(documentsTagsTable)).toEqual([]);
+  });
+
+  test('a job that does not select auto-tagging does not run it even when enabled', async () => {
+    const deps = await createTestDeps();
+    await deps.organizationSettingsRepository.createOrUpdateOrganizationSettings({
+      organizationId: 'org_1',
+      settings: { aiAutoTaggingEnabled: true },
+    });
+    const { taskDefinition } = deps.taskRegistry.getTaskOrThrow({ taskName: 'enrich-document' });
+
+    await taskDefinition.handler({ data: { ...documentIds, capabilities: [] }, context });
 
     expect(deps.generateStructuredData).not.toHaveBeenCalled();
     expect(await deps.db.select().from(documentsTagsTable)).toEqual([]);
