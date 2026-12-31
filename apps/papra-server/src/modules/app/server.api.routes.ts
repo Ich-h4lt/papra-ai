@@ -1,10 +1,12 @@
 import type { ApiDependencies, RouteDefinitionContext } from './server.types';
 
+import { buildAdminOrganizationsApiRoutes } from '../admin/organizations/organizations.api.routes';
 import { buildApiRequestHandler } from '../api/api.request-handler';
 import { buildConfigApiRoutes } from '../config/config.api.routes';
 import { buildOrganizationsApiRoutes } from '../organizations/organizations.api.routes';
 import { buildUserApiRoutes } from '../users/users.api.routes';
 import { buildTagsApiRoutes } from '../tags/tags.api.routes';
+import { buildDocumentEnrichmentApiRoutes } from '../document-enrichment/document-enrichment.api.routes';
 import { buildHealthCheckApiRoutes } from './health-check/health-check.api.routes';
 import {
   buildGetApiKey,
@@ -14,11 +16,13 @@ import {
 
 function buildApiRoutes(deps: ApiDependencies) {
   return [
+    ...buildAdminOrganizationsApiRoutes(deps),
     ...buildHealthCheckApiRoutes(deps),
     ...buildConfigApiRoutes(deps),
     ...buildUserApiRoutes(deps),
     ...buildOrganizationsApiRoutes(deps),
     ...buildTagsApiRoutes(deps),
+    ...buildDocumentEnrichmentApiRoutes(deps),
   ];
 }
 
