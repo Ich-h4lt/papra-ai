@@ -23,7 +23,7 @@ A version looks like `26.7.1-ai.3`:
 
 - `26.7.1` is the Papra release it is based on.
 - `ai.3` counts the papra-ai releases on top of that Papra release.
-- `ai.3-rc.1`, `ai.3-rc.2`, … are **release candidates**: larger features are published as release candidates first and tested on real instances. The final release is the last release candidate, unchanged.
+- `ai.3-rc.1`, `ai.3-rc.2`, … are **release candidates**: larger features are published as release candidates first, so they can be tested before the release. The final release is the last release candidate, unchanged.
 
 Each release lists its changes, migrations and new settings in the [release notes](https://github.com/Ich-h4lt/papra-ai/releases).
 

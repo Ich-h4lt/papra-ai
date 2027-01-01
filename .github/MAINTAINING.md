@@ -42,5 +42,5 @@ Larger features (for example the AI features) go through a release candidate bef
 
 1. **CI:** unit and end-to-end tests on every pull request. Features that call an AI provider are tested against a fake provider (fixed answers, errors, timeouts), tests against real providers are not needed.
 2. **Local:** before opening a pull request, the built server or image is run with made-up documents and the UI is checked in a headless browser.
-3. **Release candidate:** run by a maintainer on a real instance after checking that its backups are recent, with new features disabled first, then enabled.
+3. **Release candidate:** tested by a maintainer before the release, with new features disabled first, then enabled.
 4. **Release:** the tested release candidate, tagged as release.

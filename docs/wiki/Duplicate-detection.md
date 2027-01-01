@@ -37,12 +37,12 @@ The newer document is reported as the duplicate of the older one.
 
 ### Choosing the thresholds
 
-The defaults come from a real archive of about 1,800 documents:
+The defaults are meant to report rescans without reporting documents from the same template:
 
-- **`numberThreshold`** does most of the work. Monthly invoices from the same sender share most of their numbers (customer number, address, phone numbers, prices) and reached 78–82 % identical numbers. Real rescans reached 94–100 %. Up to 26.7.1-ai.3-rc.2 the default was `0.75`, which reported about 300 pairs, almost all of them monthly invoices; with `0.9`, 40 were left.
-- **`textThreshold`** hardly separates them: monthly invoices reached up to 97 % text similarity. A higher value would rather miss paper scans with OCR errors, so keep `0.55` or a value close to it.
+- **`numberThreshold`** does most of the work. Monthly invoices from the same sender share most of their numbers (customer number, address, phone numbers, prices), while in a rescan nearly all numbers are identical. With a value that is too low, e.g. `0.75`, many monthly invoices are reported as duplicates.
+- **`textThreshold`** hardly separates them: the text of monthly invoices is nearly identical. A higher value would rather miss paper scans with OCR errors, so keep `0.55` or a value close to it.
 - **Too many false findings?** Look at the percentages on the Duplicates page and raise `numberThreshold` slightly.
-- **Real duplicates missing?** Usually OCR misread digits, e.g. on short thermal-paper receipts (71–88 % identical numbers in tests). A lower `numberThreshold` would bring back the monthly invoices; better scans help more (black and white, 600 dpi).
+- **Real duplicates missing?** Usually OCR misread digits, e.g. on short thermal-paper receipts. A lower `numberThreshold` would bring back the monthly invoices; better scans help more (black and white, 600 dpi).
 
 After changing a threshold, restart and run **Check existing documents**: open findings are recomputed, pairs marked "Not a duplicate" stay dismissed.
 
@@ -52,7 +52,7 @@ After changing a threshold, restart and run **Check existing documents**: open f
 - **Move to trash** for one of the two (Papra's normal trash, restorable).
 - **Not a duplicate:** the finding is closed and the pair is not reported again.
 - The menu entry shows the number of open findings.
-- **Check existing documents** (owners and admins): checks all documents of the organization in one background task. The page shows the progress ("312 of 1,771 documents checked") and afterwards when the last check finished. A second check cannot be started while one is running; a check without progress for 15 minutes counts as interrupted, e.g. after a restart, and can be started again.
+- **Check existing documents** (owners and admins): checks all documents of the organization in one background task. The page shows the progress ("250 of 1,000 documents checked") and afterwards when the last check finished. A second check cannot be started while one is running; a check without progress for 15 minutes counts as interrupted, e.g. after a restart, and can be started again.
 
 Findings with a document in the trash are hidden and come back when it is restored; they are removed when the document is deleted for good.
 
@@ -62,6 +62,6 @@ A document with an open finding shows a notice "Possible duplicate" with a link 
 
 ## Good to know
 
-- Background tasks run one after another. While "Check existing documents" runs, other tasks such as the text extraction of new uploads wait. On about 1,800 documents the check took about 2 minutes. Start it at a quiet time, not right before a scheduled backup.
+- Background tasks run one after another. While "Check existing documents" runs, other tasks such as the text extraction of new uploads wait. The duration depends on the number of documents. Start it at a quiet time, not right before a scheduled backup.
 - Documents with very little text (under 80 characters) are not compared.
 - The log shows `Possible duplicates found` (document id and count) and `Duplicate check of the organization completed` (counts and duration).
